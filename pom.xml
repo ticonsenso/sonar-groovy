@@ -16,6 +16,7 @@
 
     <properties>
         <jdk.min.version>17</jdk.min.version>
+        <groovy.version>3.0.9</groovy.version>
         <orchestrator.version>5.1.0.2254</orchestrator.version>
         <!--
         voir https://github.com/SonarSource/sonar-plugin-api?tab=readme-ov-file#compatibility
@@ -116,8 +117,13 @@
             <dependency>
                 <groupId>org.codehaus.groovy</groupId>
                 <artifactId>groovy-all</artifactId>
-                <version>3.0.9</version>
+                <version>${groovy.version}</version>
                 <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>org.codehaus.groovy</groupId>
+                <artifactId>groovy</artifactId>
+                <version>${groovy.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.gmetrics</groupId>

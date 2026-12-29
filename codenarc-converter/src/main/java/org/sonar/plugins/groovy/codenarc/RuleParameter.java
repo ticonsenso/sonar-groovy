@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -52,16 +52,6 @@ public abstract class RuleParameter implements Comparable<RuleParameter> {
     return StringUtils.isNotBlank(defaultValue());
   }
 
-  public RuleParameter merge(RuleParameter parameter) {
-    if (key() != null && key().equals(parameter.key())) {
-      String newDescription = selectValue(description(), parameter.description());
-      String newDefaultValue = selectValue(defaultValue(), parameter.defaultValue());
-      return create(key(), newDescription, newDefaultValue);
-    } else {
-      return this;
-    }
-  }
-
   public RuleParameter withExpandedKey(String keyAdd) {
     return create(key() + keyAdd, description(), defaultValue());
   }
@@ -74,13 +64,6 @@ public abstract class RuleParameter implements Comparable<RuleParameter> {
     String newDesc = description();
     newDesc += (newDesc.isEmpty() ? "" : " ") + descAdd;
     return create(key(), newDesc, defaultValue());
-  }
-
-  private static String selectValue(String currentValue, String newValue) {
-    if (StringUtils.isBlank(currentValue) && StringUtils.isNotBlank(newValue)) {
-      return newValue;
-    }
-    return currentValue;
   }
 
   @Override

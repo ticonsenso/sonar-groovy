@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -95,6 +95,8 @@ public final class XMLPrinter {
     xmlStringBuilder.append(LINE_SEPARATOR);
     xmlStringBuilder.append("    <severity>" + rule.severity + "</severity>");
     xmlStringBuilder.append(LINE_SEPARATOR);
+    xmlStringBuilder.append("    <type>" + rule.type + "</type>");
+    xmlStringBuilder.append(LINE_SEPARATOR);
     xmlStringBuilder.append("    <name><![CDATA[" + rule.name + "]]></name>");
     xmlStringBuilder.append(LINE_SEPARATOR);
     xmlStringBuilder.append("    <internalKey><![CDATA[" + rule.internalKey + "]]></internalKey>");
@@ -121,10 +123,9 @@ public final class XMLPrinter {
               "      <description><![CDATA[" + parameter.description() + "]]></description>");
           xmlStringBuilder.append(LINE_SEPARATOR);
         }
-        if (StringUtils.isNotBlank(parameter.defaultValue())
-            && !"null".equals(parameter.defaultValue())) {
+        if (StringUtils.isNotBlank(parameter.defaultValue())) {
           xmlStringBuilder.append(
-              "      <defaultValue>" + parameter.defaultValue() + "</defaultValue>");
+              "      <defaultValue>" + escape(parameter.defaultValue()) + "</defaultValue>");
           xmlStringBuilder.append(LINE_SEPARATOR);
         }
         xmlStringBuilder.append("    </param>");
@@ -135,5 +136,10 @@ public final class XMLPrinter {
     xmlStringBuilder.append("  </rule>");
     xmlStringBuilder.append(LINE_SEPARATOR);
     xmlStringBuilder.append(LINE_SEPARATOR);
+  }
+
+  /** A default value is written as the text of an element, where these characters are markup. */
+  private static String escape(String text) {
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
   }
 }

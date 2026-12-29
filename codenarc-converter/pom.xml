@@ -54,6 +54,11 @@
       <artifactId>CodeNarc</artifactId>
     </dependency>
     <dependency>
+      <!-- CodeNarc brings Groovy at runtime only; the converter reads the properties of the rules -->
+      <groupId>org.codehaus.groovy</groupId>
+      <artifactId>groovy</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.google.guava</groupId>
       <artifactId>guava</artifactId>
       <version>33.5.0-jre</version>
