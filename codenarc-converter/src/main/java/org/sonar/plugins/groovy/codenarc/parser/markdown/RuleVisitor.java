@@ -79,18 +79,26 @@ public class RuleVisitor extends AbstractVisitor {
       }
 
       String property = ((Text) propertyCell.getFirstChild()).getLiteral();
-      String description = textRenderer.render(descriptionCell).trim();
-      description = description.substring(0, description.length() - 1); // Strips last | character
+      String description = textOf(descriptionCell);
       String defaultValue =
-          defaultValueCell == null ? "" : textRenderer.render(defaultValueCell).trim();
-      defaultValue =
-          defaultValue
-              .substring(0, defaultValue.length() - 1)
-              .replaceAll("\"", ""); // Strips last | character
+          defaultValueCell == null ? "" : textOf(defaultValueCell).replaceAll("\"", "");
 
       rule.addParameter(property, description, defaultValue);
       row = (TableRow) row.getNext();
     }
+  }
+
+  /**
+   * Text of a table cell. The content of the cell is rendered instead of the cell because, for a
+   * cell, the renderer may write the column separator after the text: it depends on the position of
+   * the cell in the row and on the version of commonmark.
+   */
+  private String textOf(TableCell cell) {
+    StringBuilder text = new StringBuilder();
+    for (Node content = cell.getFirstChild(); content != null; content = content.getNext()) {
+      text.append(textRenderer.render(content));
+    }
+    return text.toString().trim();
   }
 
   private boolean isParametersTable(Node node) {
