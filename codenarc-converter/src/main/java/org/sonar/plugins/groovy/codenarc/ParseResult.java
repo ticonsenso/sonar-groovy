@@ -1,7 +1,6 @@
 /*
- * Sonar CodeNarc Converter
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Sonar Groovy Plugin
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -22,9 +21,9 @@ package org.sonar.plugins.groovy.codenarc;
 import java.util.Set;
 
 public interface ParseResult {
-    boolean hasParameters();
+  boolean hasParameters();
 
-    Set<RuleParameter> getParameters();
+  Set<RuleParameter> getParameters();
 
-    String getDescription();
+  String getDescription();
 }

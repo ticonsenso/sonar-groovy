@@ -1,7 +1,6 @@
 /*
- * Sonar CodeNarc Converter
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Sonar Groovy Plugin
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -33,77 +32,85 @@ import org.commonmark.renderer.text.TextContentRenderer;
 
 public class RuleVisitor extends AbstractVisitor {
 
-    private RuleDescription rule;
+  private RuleDescription rule;
 
-    private final Renderer htmlRenderer;
-    private final Renderer textRenderer;
+  private final Renderer htmlRenderer;
+  private final Renderer textRenderer;
 
-    RuleVisitor(HtmlRenderer htmlRenderer, TextContentRenderer textRenderer) {
-        this.htmlRenderer = htmlRenderer;
-        this.textRenderer = textRenderer;
+  RuleVisitor(HtmlRenderer htmlRenderer, TextContentRenderer textRenderer) {
+    this.htmlRenderer = htmlRenderer;
+    this.textRenderer = textRenderer;
+  }
+
+  public RuleDescription getRule() {
+    return rule;
+  }
+
+  @Override
+  public void visit(Heading node) {
+    rule = new RuleDescription();
+    Text name = (Text) node.getFirstChild();
+    rule.setName(name.getLiteral().split(" ")[0]);
+    Text versionString = ((Text) node.getNext().getFirstChild().getFirstChild());
+    if (versionString != null && versionString.getLiteral().startsWith("Since CodeNarc")) {
+      rule.setSince(
+          versionString.getLiteral().replaceAll("Since CodeNarc ([0-9.]+)(.*)", "$1").trim());
     }
-
-    public RuleDescription getRule() {
-        return rule;
+    for (Node next = rule.getSince() == null ? node.getNext() : node.getNext().getNext();
+        isWithinSection(next, 2);
+        next = next.getNext()) {
+      if (isParametersTable(next)) {
+        parseParameters((TableBlock) next);
+      } else {
+        rule.appendDescription(htmlRenderer.render(next));
+      }
     }
+  }
 
-    @Override
-    public void visit(Heading node) {
-        rule = new RuleDescription();
-        Text name = (Text) node.getFirstChild();
-        rule.setName(name.getLiteral().split(" ")[0]);
-        Text versionString = ((Text) node.getNext().getFirstChild().getFirstChild());
-        if (versionString != null && versionString.getLiteral().startsWith("Since CodeNarc")) {
-            rule.setSince(versionString.getLiteral().replaceAll("Since CodeNarc ([0-9.]+)(.*)", "$1").trim());
-        }
-        for (Node next = rule.getSince() == null ? node.getNext() : node.getNext().getNext(); isWithinSection(next, 2); next = next.getNext()) {
-            if (isParametersTable(next)) {
-                parseParameters((TableBlock) next);
-            } else {
-                rule.appendDescription(htmlRenderer.render(next));
-            }
-        }
+  private void parseParameters(TableBlock table) {
+    TableBody body = (TableBody) table.getLastChild();
+    TableRow row = (TableRow) body.getFirstChild();
+    while (row != null) {
+      TableCell propertyCell = ((TableCell) row.getFirstChild());
+      TableCell descriptionCell = ((TableCell) row.getFirstChild().getNext());
+      TableCell defaultValueCell = null;
+      if (descriptionCell.getNext() != null) {
+        defaultValueCell = (TableCell) descriptionCell.getNext();
+      }
+
+      String property = ((Text) propertyCell.getFirstChild()).getLiteral();
+      String description = textRenderer.render(descriptionCell).trim();
+      description = description.substring(0, description.length() - 1); // Strips last | character
+      String defaultValue =
+          defaultValueCell == null ? "" : textRenderer.render(defaultValueCell).trim();
+      defaultValue =
+          defaultValue
+              .substring(0, defaultValue.length() - 1)
+              .replaceAll("\"", ""); // Strips last | character
+
+      rule.addParameter(property, description, defaultValue);
+      row = (TableRow) row.getNext();
     }
+  }
 
-    private void parseParameters(TableBlock table) {
-        TableBody body = (TableBody) table.getLastChild();
-        TableRow row = (TableRow) body.getFirstChild();
-        while (row != null) {
-            TableCell propertyCell = ((TableCell) row.getFirstChild());
-            TableCell descriptionCell = ((TableCell) row.getFirstChild().getNext());
-            TableCell defaultValueCell = null;
-            if (descriptionCell.getNext() != null) {
-                defaultValueCell = (TableCell) descriptionCell.getNext();
-            }
-
-            String property = ((Text) propertyCell.getFirstChild()).getLiteral();
-            String description = textRenderer.render(descriptionCell).trim();
-            description = description.substring(0, description.length() - 1); // Strips last | character
-            String defaultValue = defaultValueCell == null ? "" : textRenderer.render(defaultValueCell).trim();
-            defaultValue = defaultValue.substring(0, defaultValue.length() - 1).replaceAll("\"", ""); // Strips last | character
-
-
-            rule.addParameter(property, description, defaultValue);
-            row = (TableRow) row.getNext();
-        }
-
+  private boolean isParametersTable(Node node) {
+    if (TableBlock.class.isAssignableFrom(node.getClass())) {
+      TableBlock table = (TableBlock) node;
+      return "Property"
+          .equals(
+              ((Text) table.getFirstChild().getFirstChild().getFirstChild().getFirstChild())
+                  .getLiteral());
     }
+    return false;
+  }
 
-    private boolean isParametersTable(Node node) {
-        if (TableBlock.class.isAssignableFrom(node.getClass())) {
-            TableBlock table = (TableBlock) node;
-            return "Property".equals(((Text) table.getFirstChild().getFirstChild().getFirstChild().getFirstChild()).getLiteral());
-        }
-        return false;
+  private boolean isWithinSection(Node node, int level) {
+    if (node == null) {
+      return false;
     }
-
-    private boolean isWithinSection(Node node, int level) {
-        if (node == null) {
-            return false;
-        }
-        if (Heading.class.isAssignableFrom(node.getClass())) {
-            return ((Heading) node).getLevel() != level;
-        }
-        return true;
+    if (Heading.class.isAssignableFrom(node.getClass())) {
+      return ((Heading) node).getLevel() != level;
     }
+    return true;
+  }
 }

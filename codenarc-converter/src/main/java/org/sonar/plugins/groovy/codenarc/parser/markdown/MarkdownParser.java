@@ -1,7 +1,6 @@
 /*
- * Sonar CodeNarc Converter
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Sonar Groovy Plugin
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -19,20 +18,6 @@
  */
 package org.sonar.plugins.groovy.codenarc.parser.markdown;
 
-import org.apache.commons.io.IOUtils;
-import org.codenarc.rule.AbstractRule;
-import org.codenarc.ruleregistry.RuleRegistry;
-import org.commonmark.node.Node;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
-import org.commonmark.renderer.text.TextContentRenderer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.sonar.plugins.groovy.codenarc.RuleConverter;
-import org.sonar.plugins.groovy.codenarc.Rule;
-import org.sonar.plugins.groovy.codenarc.parser.RuleParser;
-import org.sonar.plugins.groovy.codenarc.parser.RuleParserResult;
-
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -42,68 +27,89 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import org.apache.commons.io.IOUtils;
+import org.codenarc.rule.AbstractRule;
+import org.codenarc.ruleregistry.RuleRegistry;
+import org.commonmark.node.Node;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+import org.commonmark.renderer.text.TextContentRenderer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.sonar.plugins.groovy.codenarc.Rule;
+import org.sonar.plugins.groovy.codenarc.RuleConverter;
+import org.sonar.plugins.groovy.codenarc.parser.RuleParser;
+import org.sonar.plugins.groovy.codenarc.parser.RuleParserResult;
 
 public class MarkdownParser implements RuleParser {
 
-    /**
-     * location of the markdown files in the CodeNarc project (see git submodule)
-     */
-    private static final String RULES_MARKDOWN_FILES_LOCATION = "CodeNarc/docs";
+  /** location of the markdown files in the CodeNarc project (see git submodule) */
+  private static final String RULES_MARKDOWN_FILES_LOCATION = "CodeNarc/docs";
 
-    private static final Logger log = LoggerFactory.getLogger(MarkdownParser.class);
+  private static final Logger log = LoggerFactory.getLogger(MarkdownParser.class);
 
-    private final RuleRegistry registry;
+  private final RuleRegistry registry;
 
-    private final Parser parser;
-    private final HtmlRenderer htmlRenderer;
-    private final TextContentRenderer textRenderer;
+  private final Parser parser;
+  private final HtmlRenderer htmlRenderer;
+  private final TextContentRenderer textRenderer;
 
-    public MarkdownParser(RuleRegistry registry, Parser parser, HtmlRenderer htmlRenderer, TextContentRenderer textRenderer) {
-        this.registry = registry;
-        this.parser = parser;
-        this.htmlRenderer = htmlRenderer;
-        this.textRenderer = textRenderer;
+  public MarkdownParser(
+      RuleRegistry registry,
+      Parser parser,
+      HtmlRenderer htmlRenderer,
+      TextContentRenderer textRenderer) {
+    this.registry = registry;
+    this.parser = parser;
+    this.htmlRenderer = htmlRenderer;
+    this.textRenderer = textRenderer;
+  }
+
+  @Override
+  public RuleParserResult parse(Path source) throws IOException, ReflectiveOperationException {
+    File docsFolder = getSourceFolder(source).toFile();
+    File[] docs = docsFolder.listFiles((dir, name) -> name.startsWith("codenarc-rules-"));
+    if (docs == null) {
+      throw new FileNotFoundException(
+          String.format(
+              "%s does not contain any files matching pattern codenarc-rules-*",
+              docsFolder.getAbsolutePath()));
     }
+    String version =
+        IOUtils.toString(
+            MarkdownParser.class.getResourceAsStream("/codenarc-version.txt"),
+            StandardCharsets.UTF_8);
 
-    @Override
-    public RuleParserResult parse(Path source) throws IOException, ReflectiveOperationException {
-        File docsFolder =  getSourceFolder(source).toFile();
-        File[] docs = docsFolder.listFiles((dir, name) -> name.startsWith("codenarc-rules-"));
-        if (docs == null) {
-            throw new FileNotFoundException(String.format("%s does not contain any files matching pattern codenarc-rules-*", docsFolder.getAbsolutePath()));
+    RuleParserResult result = new RuleParserResult(version);
+
+    Properties props = new Properties();
+    props.load(RuleConverter.class.getResourceAsStream("/codenarc-base-messages.properties"));
+
+    for (File doc : docs) {
+      Node document = parser.parseReader(Files.newBufferedReader(doc.toPath()));
+      RuleSetVisitor visitor = new RuleSetVisitor(registry, htmlRenderer, textRenderer);
+      document.accept(visitor);
+
+      Map<String, RuleDescription> parametersByRule = new HashMap<>();
+
+      for (RuleDescription r : visitor.getRules()) {
+        parametersByRule.put(r.getName(), r);
+      }
+
+      for (RuleDescription r : visitor.getRules()) {
+        Class<?> clazz = registry.getRuleClass(r.getName());
+        if (clazz != null) {
+          result.addRule(
+              visitor.getRuleset(),
+              new Rule(
+                  clazz.asSubclass(AbstractRule.class), r.getSince(), props, parametersByRule));
+        } else {
+          log.warn("Could not find rule file for {}", r.getName());
         }
-        String version =
-                IOUtils.toString(
-                        MarkdownParser.class.getResourceAsStream("/codenarc-version.txt"), StandardCharsets.UTF_8);
-
-        RuleParserResult result = new RuleParserResult(version);
-
-        Properties props = new Properties();
-        props.load(RuleConverter.class.getResourceAsStream("/codenarc-base-messages.properties"));
-
-        for (File doc : docs) {
-            Node document = parser.parseReader(Files.newBufferedReader(doc.toPath()));
-            RuleSetVisitor visitor = new RuleSetVisitor(registry, htmlRenderer, textRenderer);
-            document.accept(visitor);
-
-            Map<String, RuleDescription> parametersByRule = new HashMap<>();
-
-            for (RuleDescription r : visitor.getRules()) {
-                parametersByRule.put(r.getName(), r);
-            }
-
-            for (RuleDescription r : visitor.getRules()) {
-                Class<?> clazz = registry.getRuleClass(r.getName());
-                if (clazz != null) {
-                    result.addRule(visitor.getRuleset(), new Rule(clazz.asSubclass(AbstractRule.class), r.getSince(), props, parametersByRule));
-                } else {
-                    log.warn("Could not find rule file for {}", r.getName());
-                }
-            }
-
-        }
-        return result;
+      }
     }
+    return result;
+  }
 
   public Path getSourceFolder(Path source) {
     return source.resolve(RULES_MARKDOWN_FILES_LOCATION);

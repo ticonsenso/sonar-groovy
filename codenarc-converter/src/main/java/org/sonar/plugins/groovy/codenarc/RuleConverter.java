@@ -1,7 +1,6 @@
 /*
- * Sonar CodeNarc Converter
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Sonar Groovy Plugin
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -19,6 +18,12 @@
  */
 package org.sonar.plugins.groovy.codenarc;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.Collections;
 import org.codenarc.ruleregistry.PropertiesFileRuleRegistry;
 import org.commonmark.ext.front.matter.YamlFrontMatterExtension;
 import org.commonmark.ext.gfm.tables.TablesExtension;
@@ -32,60 +37,63 @@ import org.sonar.plugins.groovy.codenarc.parser.RuleParserResult;
 import org.sonar.plugins.groovy.codenarc.parser.markdown.MarkdownParser;
 import org.sonar.plugins.groovy.codenarc.printer.XMLPrinter;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.Arrays;
-import java.util.Collections;
-
 public class RuleConverter {
 
-    private static final Logger log = LoggerFactory.getLogger(RuleConverter.class);
+  private static final Logger log = LoggerFactory.getLogger(RuleConverter.class);
 
-    public static void main(String[] args) throws IOException, ReflectiveOperationException {
-        Path baseDir = Paths.get(".");
-        if (args.length > 0) {
-            baseDir = Paths.get(args[0]);
-        }
-
-        Path targetFile = getResultFile(baseDir);
-        RuleParser parser = createParser();
-
-        RuleParserResult result = parser.parse(baseDir);
-
-        new XMLPrinter().process(result).printAll(targetFile);
-
-        printResultsByCategory(result);
-        printResultsByVersion(result);
-        log.info("{} rules processed", result.getCount());
+  public static void main(String[] args) throws IOException, ReflectiveOperationException {
+    Path baseDir = Paths.get(".");
+    if (args.length > 0) {
+      baseDir = Paths.get(args[0]);
     }
 
-    public static RuleParser createParser() {
-        Parser parser = Parser.builder()
-                .extensions(Arrays.asList(YamlFrontMatterExtension.create(), TablesExtension.create()))
-                .build();
+    Path targetFile = getResultFile(baseDir);
+    RuleParser parser = createParser();
 
-        HtmlRenderer htmlRenderer = HtmlRenderer.builder().extensions(Collections.singletonList(TablesExtension.create())).build();
-        TextContentRenderer textRenderer = TextContentRenderer.builder().extensions(Collections.singletonList(TablesExtension.create())).build();
+    RuleParserResult result = parser.parse(baseDir);
 
-        return new MarkdownParser(new PropertiesFileRuleRegistry(), parser, htmlRenderer, textRenderer);
-    }
+    new XMLPrinter().process(result).printAll(targetFile);
 
+    printResultsByCategory(result);
+    printResultsByVersion(result);
+    log.info("{} rules processed", result.getCount());
+  }
 
-    private static Path getResultFile(Path baseDir) throws IOException {
-        Path folder = baseDir.resolve("target/results/rules.xml");
-        Files.createDirectories(folder.getParent());
-        return folder;
-    }
+  public static RuleParser createParser() {
+    Parser parser =
+        Parser.builder()
+            .extensions(Arrays.asList(YamlFrontMatterExtension.create(), TablesExtension.create()))
+            .build();
 
-    private static void printResultsByVersion(RuleParserResult result) {
-        log.info("Rules by Version:");
-        result.getRuleCountByVersion().forEach((version, count) -> log.info("  - {} : {}", version, count));
-    }
+    HtmlRenderer htmlRenderer =
+        HtmlRenderer.builder()
+            .extensions(Collections.singletonList(TablesExtension.create()))
+            .build();
+    TextContentRenderer textRenderer =
+        TextContentRenderer.builder()
+            .extensions(Collections.singletonList(TablesExtension.create()))
+            .build();
 
-    private static void printResultsByCategory(RuleParserResult result) {
-        log.info("Rules by category:");
-        result.getRuleCountByCategory().forEach((category, count) -> log.info("  - {} : {}", category, count));
-    }
+    return new MarkdownParser(new PropertiesFileRuleRegistry(), parser, htmlRenderer, textRenderer);
+  }
+
+  private static Path getResultFile(Path baseDir) throws IOException {
+    Path folder = baseDir.resolve("target/results/rules.xml");
+    Files.createDirectories(folder.getParent());
+    return folder;
+  }
+
+  private static void printResultsByVersion(RuleParserResult result) {
+    log.info("Rules by Version:");
+    result
+        .getRuleCountByVersion()
+        .forEach((version, count) -> log.info("  - {} : {}", version, count));
+  }
+
+  private static void printResultsByCategory(RuleParserResult result) {
+    log.info("Rules by category:");
+    result
+        .getRuleCountByCategory()
+        .forEach((category, count) -> log.info("  - {} : {}", category, count));
+  }
 }
