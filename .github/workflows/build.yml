@@ -35,7 +35,16 @@ jobs:
           if [[ $GITHUB_REF_NAME != 'main' ]]; then
             VERSION="${VERSION}-SNAPSHOT"
           fi
+          # GITHUB_TOKEN can only publish to the package registry of the repository this workflow
+          # runs in. When pom.xml points to another registry, as it does in a fork, the build stops
+          # at verify instead of failing on deploy.
+          REGISTRY=$( mvn help:evaluate -Dexpression=project.distributionManagement.repository.url -q -DforceStdout )
+          GOAL=verify
+          if [[ ${REGISTRY,,} == "https://maven.pkg.github.com/${GITHUB_REPOSITORY,,}" ]]; then
+            GOAL=deploy
+          fi
+          echo "Registry in pom.xml: $REGISTRY | repository: $GITHUB_REPOSITORY | goal: $GOAL"
           mvn org.codehaus.mojo:versions-maven-plugin:2.14.2:set -DnewVersion=$VERSION -DprocessAllModules=true
-          mvn --batch-mode --no-transfer-progress --errors -Dstyle.color=always deploy
+          mvn --batch-mode --no-transfer-progress --errors -Dstyle.color=always $GOAL
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
