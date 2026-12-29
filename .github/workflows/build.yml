@@ -48,3 +48,12 @@ jobs:
           mvn --batch-mode --no-transfer-progress --errors -Dstyle.color=always $GOAL
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload plugin jar
+        uses: actions/upload-artifact@v7
+        with:
+          name: sonar-groovy-plugin
+          path: |
+            sonar-groovy-plugin/target/sonar-groovy-plugin-*.jar
+            !sonar-groovy-plugin/target/sonar-groovy-plugin-*-sources.jar
+          if-no-files-found: error
