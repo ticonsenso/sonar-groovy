@@ -36,6 +36,6 @@ jobs:
             VERSION="${VERSION}-SNAPSHOT"
           fi
           mvn org.codehaus.mojo:versions-maven-plugin:2.14.2:set -DnewVersion=$VERSION -DprocessAllModules=true
-          mvn --batch-mode --no-transfer-progress --errors -Dstyle.color=always -DskipTests deploy
+          mvn --batch-mode --no-transfer-progress --errors -Dstyle.color=always deploy
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
