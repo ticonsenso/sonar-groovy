@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -62,10 +62,24 @@ public class CodeNarcSensor implements Sensor {
   private final GroovyFileSystem groovyFileSystem;
 
   static {
-    // Hide CodeNarc logs
-    ch.qos.logback.classic.Logger codeNarcLogger =
-        (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(AbstractSourceCode.class);
-    codeNarcLogger.setLevel(Level.ERROR);
+    hideCodeNarcLogs();
+  }
+
+  /**
+   * CodeNarc logs the whole content of every file it fails to compile, so its logger is limited to
+   * errors. SLF4J has no API to set a level: it is done through Logback, which is the logging
+   * backend of SonarQube. With any other backend the level is left as it is, instead of failing to
+   * initialize this class.
+   */
+  private static void hideCodeNarcLogs() {
+    try {
+      Logger codeNarcLogger = LoggerFactory.getLogger(AbstractSourceCode.class);
+      if (codeNarcLogger instanceof ch.qos.logback.classic.Logger) {
+        ((ch.qos.logback.classic.Logger) codeNarcLogger).setLevel(Level.ERROR);
+      }
+    } catch (LinkageError e) {
+      // Logback is not on the classpath, so it cannot be the logging backend
+    }
   }
 
   public CodeNarcSensor(ActiveRules activeRules, GroovyFileSystem groovyFileSystem) {
