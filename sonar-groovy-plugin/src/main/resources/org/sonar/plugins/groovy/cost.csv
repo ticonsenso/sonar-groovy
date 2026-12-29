@@ -62,11 +62,14 @@ org.codenarc.rule.comments.JavadocEmptyVersionTagRule;linear;5min
 org.codenarc.rule.comments.JavadocMissingExceptionDescriptionRule;linear;5min
 org.codenarc.rule.comments.JavadocMissingParamDescriptionRule;linear;5min
 org.codenarc.rule.comments.JavadocMissingThrowsDescriptionRule;linear;5min
+org.codenarc.rule.comments.SpaceAfterCommentDelimiterRule;linear;5min
+org.codenarc.rule.comments.SpaceBeforeCommentDelimiterRule;linear;5min
 org.codenarc.rule.concurrency.BusyWaitRule;linear;1h
 org.codenarc.rule.concurrency.DoubleCheckedLockingRule;linear;1d
 org.codenarc.rule.concurrency.InconsistentPropertyLockingRule;linear;20min
 org.codenarc.rule.concurrency.InconsistentPropertySynchronizationRule;linear;20min
 org.codenarc.rule.concurrency.NestedSynchronizationRule;linear;1d
+org.codenarc.rule.concurrency.NoScriptBindingsRule;linear;1h
 org.codenarc.rule.concurrency.StaticCalendarFieldRule;linear;20min
 org.codenarc.rule.concurrency.StaticConnectionRule;linear;1d
 org.codenarc.rule.concurrency.StaticDateFormatFieldRule;linear;1h
@@ -109,7 +112,6 @@ org.codenarc.rule.convention.NoJavaUtilDateRule;linear;5min
 org.codenarc.rule.convention.NoTabCharacterRule;linear;2min
 org.codenarc.rule.convention.ParameterReassignmentRule;linear;20min
 org.codenarc.rule.convention.PublicMethodsBeforeNonPublicMethodsRule;linear;5min
-org.codenarc.rule.convention.PublicMethodsBeforeNonPublicMethodsRule>;linear;5min
 org.codenarc.rule.convention.StaticFieldsBeforeInstanceFieldsRule;linear;5min
 org.codenarc.rule.convention.StaticMethodsBeforeInstanceMethodsRule;linear;5min
 org.codenarc.rule.convention.TernaryCouldBeElvisRule;linear;10min
@@ -176,7 +178,6 @@ org.codenarc.rule.formatting.BracesForIfElseRule;linear;5min
 org.codenarc.rule.formatting.BracesForMethodRule;linear;5min
 org.codenarc.rule.formatting.BracesForTryCatchFinallyRule;linear;5min
 org.codenarc.rule.formatting.ClassEndsWithBlankLineRule;linear;5min
-org.codenarc.rule.formatting.ClassJavadocRule;linear;10min
 org.codenarc.rule.formatting.ClassStartsWithBlankLineRule;linear;5min
 org.codenarc.rule.formatting.ClosureStatementOnOpeningLineOfMultipleLineClosureRule;linear;10min
 org.codenarc.rule.formatting.ConsecutiveBlankLinesRule;linear;5min
@@ -287,6 +288,7 @@ org.codenarc.rule.junit.JUnitUnnecessarySetUpRule;linear;10min
 org.codenarc.rule.junit.JUnitUnnecessaryTearDownRule;linear;10min
 org.codenarc.rule.junit.JUnitUnnecessaryThrowsExceptionRule;linear;10min
 org.codenarc.rule.junit.SpockIgnoreRestUsedRule.fixed;linear;20min
+org.codenarc.rule.junit.SpockMissingAssertRule;linear;10min
 org.codenarc.rule.junit.UnnecessaryFailRule;linear;5min
 org.codenarc.rule.junit.UseAssertEqualsInsteadOfAssertTrueRule;linear;5min
 org.codenarc.rule.junit.UseAssertFalseInsteadOfNegationRule;linear;5min
@@ -383,7 +385,6 @@ org.codenarc.rule.unnecessary.UnnecessarySelfAssignmentRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessarySemicolonRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessarySetterRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessaryStringInstantiationRule;linear;5min
-org.codenarc.rule.unnecessary.UnnecessarySubstringRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessaryTernaryExpressionRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessaryToStringRule;linear;5min
 org.codenarc.rule.unnecessary.UnnecessaryTransientModifierRule;linear;5min
