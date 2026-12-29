@@ -30,6 +30,8 @@ import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
@@ -145,6 +147,24 @@ public class RuleConverterTest {
 
     assertEquals(0, nbrMissing, "generated rules that are missing in the rules.xml of the plugin");
     assertEquals(0, nbrDiff, "generated rules that differ from the rules.xml of the plugin");
+
+    List<String> notGenerated = getRuleKeys(pluginNodes);
+    notGenerated.removeAll(getRuleKeys(generatedNodes));
+    assertEquals(
+        Collections.emptyList(),
+        notGenerated,
+        "rules of the rules.xml of the plugin that the converter does not generate");
+  }
+
+  private static List<String> getRuleKeys(NodeList rules) {
+    List<String> keys = new ArrayList<>();
+    for (int i = 0; i < rules.getLength(); i++) {
+      short nodeType = rules.item(i).getNodeType();
+      if (nodeType != Node.COMMENT_NODE && nodeType != Node.TEXT_NODE) {
+        keys.add(getRuleKey(rules.item(i)));
+      }
+    }
+    return keys;
   }
 
   private static String getRuleKey(Node rule) {
