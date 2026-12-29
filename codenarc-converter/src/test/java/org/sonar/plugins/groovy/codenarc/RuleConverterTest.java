@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -18,6 +18,7 @@
  */
 package org.sonar.plugins.groovy.codenarc;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.google.common.collect.Lists;
@@ -40,9 +41,8 @@ import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import javax.xml.transform.dom.DOMSource;
 import javax.xml.transform.stream.StreamResult;
-import org.junit.Assert;
 import org.junit.jupiter.api.Test;
-import org.junit.rules.TemporaryFolder;
+import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonar.plugins.groovy.codenarc.parser.RuleParserResult;
@@ -59,7 +59,7 @@ public class RuleConverterTest {
   private static final String PLUGIN_RULES_FILE_LOCATION =
       "../sonar-groovy-plugin/src/main/resources/org/sonar/plugins/groovy/rules.xml";
 
-  @org.junit.Rule public TemporaryFolder tmpDir = new TemporaryFolder();
+  @TempDir Path tmpDir;
 
   @Test
   public void testXmlEquivalence() throws Exception {
@@ -85,7 +85,7 @@ public class RuleConverterTest {
   }
 
   private Path getGeneratedXmlRulesFile(Path codeNarcDir) throws Exception {
-    Path generatedRules = tmpDir.newFile("rules.xml").toPath();
+    Path generatedRules = tmpDir.resolve("rules.xml");
     RuleParserResult result = RuleConverter.createParser().parse(codeNarcDir);
     new XMLPrinter().process(result).printAll(generatedRules);
     return generatedRules;
@@ -143,8 +143,8 @@ public class RuleConverterTest {
       }
     }
 
-    Assert.assertEquals(0, nbrMissing);
-    Assert.assertEquals(0, nbrDiff);
+    assertEquals(0, nbrMissing, "generated rules that are missing in the rules.xml of the plugin");
+    assertEquals(0, nbrDiff, "generated rules that differ from the rules.xml of the plugin");
   }
 
   private static String getRuleKey(Node rule) {
