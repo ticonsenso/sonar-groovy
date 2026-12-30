@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -78,7 +78,10 @@ public class Groovy extends AbstractLanguage {
         PropertyDefinition.builder(FILE_SUFFIXES_KEY)
             .name("File suffixes")
             .description(
-                "Comma-separated list of suffixes for files to analyze. To not filter, leave the list empty.")
+                "Comma-separated list of suffixes for files to analyze. With an empty list, the default"
+                    + " suffix ("
+                    + DEFAULT_FILE_SUFFIXES
+                    + ") is used.")
             .category(Groovy.NAME)
             .subCategory("Base")
             .onConfigScopes(PropertyDefinition.ConfigScope.PROJECT)
