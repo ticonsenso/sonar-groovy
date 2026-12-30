@@ -45,7 +45,8 @@ public final class IflowScriptRules {
         HardCodedAddressRule.class.getName(),
         HardCodedCatalogRule.class.getName(),
         HardCodedCredentialRule.class.getName(),
-        AuthorizationHeaderInScriptRule.class.getName());
+        AuthorizationHeaderInScriptRule.class.getName(),
+        ScriptBindingVariableRule.class.getName());
   }
 
   public static void define(NewRepository repository) {
@@ -53,6 +54,7 @@ public final class IflowScriptRules {
     defineCatalog(repository);
     defineCredential(repository);
     defineAuthorization(repository);
+    defineBinding(repository);
     defineMagicNumber(repository);
   }
 
@@ -145,6 +147,30 @@ public final class IflowScriptRules {
         "<p>Configure la autenticación en el adaptador, con una credencial de usuario o de"
             + " OAuth2 del tenant, y quite del script la lectura de la credencial y la"
             + " cabecera.</p>");
+  }
+
+  private static void defineBinding(NewRepository repository) {
+    NewRule rule =
+        rule(repository, ScriptBindingVariableRule.class, ScriptBindingVariableRule.NAME)
+            .setName("Un script no debe usar variables de binding")
+            .setType(RuleType.CODE_SMELL)
+            .setSeverity(Severity.MAJOR);
+    RuleTexts.describe(
+        rule,
+        "<p>Una variable que se asigna sin declararla (<code>body = '123'</code>) no es local:"
+            + " queda en el binding del script. Las variables de binding permanecen en memoria"
+            + " hasta que el iFlow se repliega o se vuelve a desplegar, se comparten entre"
+            + " ejecuciones y no son seguras entre hilos: un mensaje puede leer el valor que"
+            + " dejó otro.</p>"
+            + "<p>Se reporta la asignación a un nombre que el método no declara ni recibe como"
+            + " parámetro. Una variable declarada en el cuerpo del script no existe dentro de"
+            + " sus métodos: asignarla ahí también crea una variable de binding. No se revisa"
+            + " lo que se asigna dentro de un closure que puede resolver el nombre contra otro"
+            + " objeto, como el de <code>with</code>.</p>",
+        "<p>Declare la variable con su tipo o con <code>def</code>:</p>"
+            + "<pre>def body = message.getBody(String)</pre>"
+            + "<p>Si el valor debe compartirse entre los métodos del script, páselo como"
+            + " parámetro o devuélvalo como resultado.</p>");
   }
 
   private static void defineMagicNumber(NewRepository repository) {

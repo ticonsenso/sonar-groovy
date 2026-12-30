@@ -180,6 +180,45 @@ public class IflowScriptRulesTest {
     assertThat(lines(violations(rule, script))).containsExactly(2, 8, 11);
   }
 
+  @Test
+  public void aVariableAssignedWithoutDeclaringItIsReported() throws Throwable {
+    String[] script = {
+      "import groovy.transform.Field",
+      "@Field String prefijo = 'A'",
+      "def contador = 0",
+      "def processData(message) {",
+      "  body = message.getBody(String)",
+      "  def total = 0",
+      "  total = total + 1",
+      "  String nombre",
+      "  nombre = 'x'",
+      "  prefijo = 'B'",
+      "  contador = 5",
+      "  lineas.each { linea -> ultima = linea; total = total + 1 }",
+      "  pedido.with { estado = 'N' }",
+      "  def armar = { resultado = 1 }",
+      "  for (item in lineas) { item = item.trim() }",
+      "  try { enviar() } catch (Exception e) { e = null }",
+      "  def (a, b) = [1, 2]",
+      "  a = b",
+      "  pedido.with { lineas.each { linea -> estado = linea } }",
+      "  message = null",
+      "  return message",
+      "}",
+      "suelta = 1",
+      "contador = 2",
+      "class Dato { def valor; void poner(v) { valor = v; otro = v } }"
+    };
+
+    List<Violation> violations = violations(new ScriptBindingVariableRule(), script);
+
+    assertThat(lines(violations)).containsExactlyInAnyOrder(5, 11, 12, 23);
+    assertThat(violations)
+        .extracting(Violation::getMessage)
+        .anyMatch(message -> message.startsWith("La variable body se asigna sin declararla"))
+        .anyMatch(message -> message.startsWith("La variable ultima "));
+  }
+
   /**
    * A rule that fails stops the analysis of the script, so none may fail on code it does not
    * expect.
@@ -207,7 +246,8 @@ public class IflowScriptRulesTest {
             new HardCodedAddressRule(),
             new HardCodedCatalogRule(),
             new HardCodedCredentialRule(),
-            new AuthorizationHeaderInScriptRule())) {
+            new AuthorizationHeaderInScriptRule(),
+            new ScriptBindingVariableRule())) {
       assertThat(violations(rule, script)).as(rule.getName()).isEmpty();
     }
     assertThat(lines(violations(new MagicNumberRule(), script))).containsExactly(9);

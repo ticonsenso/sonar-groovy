@@ -46,7 +46,7 @@ public class CodeNarcRulesDefinitionTest {
     assertThat(repository.language()).isEqualTo(Groovy.KEY);
 
     List<Rule> rules = repository.rules();
-    assertThat(rules).hasSize(402);
+    assertThat(rules).hasSize(403);
 
     List<String> missingDebt = new LinkedList<>();
     for (Rule rule : rules) {
@@ -104,7 +104,7 @@ public class CodeNarcRulesDefinitionTest {
 
     List<Rule> rules =
         repository.rules().stream().filter(rule -> rule.tags().contains("iflow")).toList();
-    assertThat(rules).hasSize(5);
+    assertThat(rules).hasSize(6);
     assertThat(rules).extracting(Rule::key).containsAll(IflowScriptRules.defaultProfileKeys());
     for (Rule rule : rules) {
       assertThat(rule.key()).as(rule.key()).endsWith("." + rule.internalKey() + "Rule");
