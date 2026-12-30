@@ -19,13 +19,14 @@
 package org.sonar.plugins.groovy.iflow;
 
 import java.util.List;
+import java.util.stream.Stream;
 import org.sonar.api.rule.Severity;
 import org.sonar.api.rules.RuleType;
 import org.sonar.api.server.rule.RulesDefinition;
 
 /**
  * The rules for the design of an integration flow: what its {@code .iflw} file and its WSDL files
- * carry written that belongs to one environment.
+ * carry written that belongs to one environment, how the flow behaves and how its parts are named.
  */
 public class IflowRulesDefinition implements RulesDefinition {
 
@@ -55,15 +56,29 @@ public class IflowRulesDefinition implements RulesDefinition {
   private static final String IGNORED_HOSTS_DESCRIPTION =
       "Hosts que no nombran un sistema, separados por comas.";
 
+  /** Keys of the rules about what belongs to one environment. */
+  private static final List<String> PORTABILITY =
+      List.of(
+          WSDL_FIXED_ADDRESS,
+          FIXED_ADDRESS,
+          FIXED_CREDENTIAL_NAME,
+          FIXED_LOCATION_ID,
+          DEFAULT_SENDER_ROLE,
+          FIXED_SECRET);
+
   /** Keys of the rules, in the order they are defined. */
   public static List<String> keys() {
-    return List.of(
-        WSDL_FIXED_ADDRESS,
-        FIXED_ADDRESS,
-        FIXED_CREDENTIAL_NAME,
-        FIXED_LOCATION_ID,
-        DEFAULT_SENDER_ROLE,
-        FIXED_SECRET);
+    return Stream.of(PORTABILITY, DesignRules.keys(), NamingRules.keys())
+        .flatMap(List::stream)
+        .toList();
+  }
+
+  /** Keys of the rules that the default profile activates. */
+  public static List<String> defaultProfileKeys() {
+    return Stream.of(
+            PORTABILITY, DesignRules.defaultProfileKeys(), NamingRules.defaultProfileKeys())
+        .flatMap(List::stream)
+        .toList();
   }
 
   @Override
@@ -76,6 +91,8 @@ public class IflowRulesDefinition implements RulesDefinition {
     defineFixedLocationId(repository);
     defineDefaultSenderRole(repository);
     defineFixedSecret(repository);
+    DesignRules.define(repository);
+    NamingRules.define(repository);
     repository.done();
   }
 
@@ -200,7 +217,7 @@ public class IflowRulesDefinition implements RulesDefinition {
             + " versiones anteriores del iFlow.</p>");
   }
 
-  private static NewRule rule(NewRepository repository, String key) {
+  static NewRule rule(NewRepository repository, String key) {
     NewRule rule = repository.createRule(key).setInternalKey(key);
     rule.setDebtRemediationFunction(rule.debtRemediationFunctions().constantPerIssue(EFFORT));
     return rule.addTags(TAG);

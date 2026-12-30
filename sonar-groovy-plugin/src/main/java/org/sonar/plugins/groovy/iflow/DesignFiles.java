@@ -126,7 +126,7 @@ final class DesignFiles {
     return open.isEmpty() ? 0 : open.peek().id();
   }
 
-  private static XMLStreamReader reader(InputStream input) throws XMLStreamException {
+  static XMLStreamReader reader(InputStream input) throws XMLStreamException {
     XMLInputFactory factory = XMLInputFactory.newInstance();
     factory.setProperty(XMLInputFactory.SUPPORT_DTD, false);
     factory.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES, false);

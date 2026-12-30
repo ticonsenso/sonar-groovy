@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import org.slf4j.Logger;
@@ -43,9 +42,9 @@ import org.sonar.plugins.groovy.iflow.DesignFiles.Address;
 import org.sonar.plugins.groovy.iflow.DesignFiles.Property;
 
 /**
- * Checks the design of an integration flow: the properties of its {@code .iflw} file and the
- * addresses of its WSDL files. It runs only in a project that has a design file; the WSDL files are
- * found by their extension because they belong to no language.
+ * Checks the design of an integration flow: the properties, the structure and the names of its
+ * {@code .iflw} file, and the addresses of its WSDL files. It runs only in a project that has a
+ * design file; the WSDL files are found by their extension because they belong to no language.
  */
 public class IflowSensor implements Sensor {
 
@@ -59,15 +58,6 @@ public class IflowSensor implements Sensor {
   private static final String ROLE_BASED = "RoleBased";
   private static final String LOCATION_ID = "locationid";
   private static final String AUTHORIZATION = "Authorization";
-  private static final String CONSTANT = "constant";
-
-  /** Tables of a Content Modifier: the headers and the properties it writes, one per row. */
-  private static final String HEADER_TABLE = "headerTable";
-
-  private static final String PROPERTY_TABLE = "propertyTable";
-  private static final Pattern ROW = Pattern.compile("<row>(.*?)</row>", Pattern.DOTALL);
-  private static final Pattern CELL =
-      Pattern.compile("<cell id='([^']*)'>(.*?)</cell>", Pattern.DOTALL);
 
   @Override
   public void describe(SensorDescriptor descriptor) {
@@ -199,6 +189,23 @@ public class IflowSensor implements Sensor {
         checkSenderRole(design, property, senderAuthentication.get(property.group()));
         checkSecret(design, property);
       }
+      checkStructure(design);
+    }
+
+    /** The checks that need the design as a tree and the files around it. */
+    private void checkStructure(InputFile design) {
+      DesignModel model;
+      try (InputStream input = design.inputStream()) {
+        model = DesignModel.read(input);
+      } catch (IOException e) {
+        notRead(design);
+        return;
+      }
+      Artifact artifact = Artifact.of(design);
+      Findings findings = new Findings(context, design);
+      new DesignChecks(model, artifact, findings).run();
+      new NamingChecks(model, artifact, findings).run();
+      issues += findings.count();
     }
 
     private void checkAddress(InputFile design, Property property) {
@@ -271,20 +278,14 @@ public class IflowSensor implements Sensor {
     }
 
     private void checkSecret(InputFile design, Property property) {
-      boolean headers = HEADER_TABLE.equals(property.key());
-      if (secret == null || !(headers || PROPERTY_TABLE.equals(property.key()))) {
+      if (secret == null || !Tables.isTable(property.key())) {
         return;
       }
-      Matcher row = ROW.matcher(property.value());
-      while (row.find()) {
-        Map<String, String> cells = new HashMap<>();
-        Matcher cell = CELL.matcher(row.group(1));
-        while (cell.find()) {
-          cells.put(cell.group(1), cell.group(2).trim());
-        }
-        String name = cells.getOrDefault("Name", "");
-        if (CONSTANT.equalsIgnoreCase(cells.get("Type"))
-            && SecretNames.isWritten(cells.getOrDefault("Value", ""))
+      boolean headers = Tables.HEADERS.equals(property.key());
+      for (Map<String, String> row : Tables.rows(property.value())) {
+        String name = Tables.name(row);
+        if (Tables.isConstant(row)
+            && SecretNames.isWritten(Tables.value(row))
             && (AUTHORIZATION.equalsIgnoreCase(name) || SecretNames.isSecret(name, secretWords))) {
           report(
               design,

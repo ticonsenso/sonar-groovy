@@ -20,7 +20,7 @@ package org.sonar.plugins.groovy.iflow;
 
 import org.sonar.api.server.profile.BuiltInQualityProfilesDefinition;
 
-/** The profile of the design of an integration flow, with all its rules. */
+/** The profile of the design of an integration flow, with the rules that apply to any flow. */
 public class IflowSonarWayProfile implements BuiltInQualityProfilesDefinition {
 
   public static final String NAME = "Sonar way";
@@ -29,7 +29,7 @@ public class IflowSonarWayProfile implements BuiltInQualityProfilesDefinition {
   public void define(Context context) {
     NewBuiltInQualityProfile profile = context.createBuiltInQualityProfile(NAME, Iflow.KEY);
     profile.setDefault(true);
-    IflowRulesDefinition.keys()
+    IflowRulesDefinition.defaultProfileKeys()
         .forEach(key -> profile.activateRule(IflowRulesDefinition.REPOSITORY_KEY, key));
     profile.done();
   }

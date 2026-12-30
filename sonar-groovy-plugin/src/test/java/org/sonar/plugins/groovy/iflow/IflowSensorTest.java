@@ -42,6 +42,16 @@ public class IflowSensorTest {
       "src/main/resources/scenarioflows/integrationflow/Pedidos.iflw";
   private static final String WSDL = "src/main/resources/wsdl/Pedidos.wsdl";
 
+  /** The rules about what a design carries of one environment. */
+  private static final List<String> PORTABILITY =
+      List.of(
+          IflowRulesDefinition.WSDL_FIXED_ADDRESS,
+          IflowRulesDefinition.FIXED_ADDRESS,
+          IflowRulesDefinition.FIXED_CREDENTIAL_NAME,
+          IflowRulesDefinition.FIXED_LOCATION_ID,
+          IflowRulesDefinition.DEFAULT_SENDER_ROLE,
+          IflowRulesDefinition.FIXED_SECRET);
+
   @Rule public TemporaryFolder temp = new TemporaryFolder();
 
   private SensorContextTester context;
@@ -67,7 +77,7 @@ public class IflowSensorTest {
   @Test
   public void reportsWhatTheDesignCarriesOfOneEnvironment() {
     add(DESIGN, Iflow.KEY, design);
-    activate(IflowRulesDefinition.keys());
+    activate(PORTABILITY);
 
     new IflowSensor().execute(context);
 

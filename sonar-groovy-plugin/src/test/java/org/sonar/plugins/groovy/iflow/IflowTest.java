@@ -24,6 +24,7 @@ import java.util.List;
 import org.junit.Test;
 import org.sonar.api.config.PropertyDefinition;
 import org.sonar.api.config.internal.MapSettings;
+import org.sonar.api.rules.RuleType;
 import org.sonar.api.server.profile.BuiltInQualityProfilesDefinition;
 import org.sonar.api.server.profile.BuiltInQualityProfilesDefinition.BuiltInQualityProfile;
 import org.sonar.api.server.rule.RuleDescriptionSection;
@@ -92,7 +93,36 @@ public class IflowTest {
   }
 
   @Test
-  public void theProfileOfTheLanguageActivatesAllItsRules() {
+  public void aStatementBuiltWithDataIsAPlaceToReviewAndNotAnIssue() {
+    RulesDefinition.Context context = new RulesDefinition.Context();
+    new IflowRulesDefinition().define(context);
+    RulesDefinition.Rule rule =
+        context
+            .repository(IflowRulesDefinition.REPOSITORY_KEY)
+            .rule(DesignRules.SQL_BUILT_WITH_DATA);
+
+    assertThat(rule.type()).isEqualTo(RuleType.SECURITY_HOTSPOT);
+    assertThat(rule.securityStandards()).contains("cwe:89").anyMatch(s -> s.endsWith(":a3"));
+  }
+
+  @Test
+  public void theRulesAboutNamesAreConventions() {
+    RulesDefinition.Context context = new RulesDefinition.Context();
+    new IflowRulesDefinition().define(context);
+    RulesDefinition.Repository repository = context.repository(IflowRulesDefinition.REPOSITORY_KEY);
+
+    assertThat(repository.rules()).hasSize(30);
+    assertThat(repository.rules()).allMatch(rule -> rule.tags().contains("iflow"));
+    assertThat(repository.rules().stream().filter(rule -> rule.tags().contains("convention")))
+        .extracting(RulesDefinition.Rule::key)
+        .containsExactlyInAnyOrderElementsOf(NamingRules.keys());
+    assertThat(repository.rule(NamingRules.IFLOW_NAME).params())
+        .extracting(RulesDefinition.Param::key)
+        .containsExactlyInAnyOrder("format", "maximumLength");
+  }
+
+  @Test
+  public void theProfileOfTheLanguageActivatesTheRulesThatAnyFlowCanFollow() {
     BuiltInQualityProfilesDefinition.Context context =
         new BuiltInQualityProfilesDefinition.Context();
     new IflowSonarWayProfile().define(context);
@@ -102,7 +132,18 @@ public class IflowTest {
     assertThat(profile.rules())
         .extracting(rule -> rule.repoKey() + ":" + rule.ruleKey())
         .containsExactlyInAnyOrderElementsOf(
-            IflowRulesDefinition.keys().stream().map(key -> "iflow:" + key).toList());
+            IflowRulesDefinition.defaultProfileKeys().stream().map(key -> "iflow:" + key).toList());
+    assertThat(IflowRulesDefinition.keys())
+        .doesNotHaveDuplicates()
+        .containsAll(IflowRulesDefinition.defaultProfileKeys());
+    assertThat(IflowRulesDefinition.keys())
+        .filteredOn(key -> !IflowRulesDefinition.defaultProfileKeys().contains(key))
+        .containsExactlyInAnyOrder(
+            DesignRules.BASIC_AUTHENTICATION,
+            NamingRules.CHANNEL_NAME,
+            NamingRules.PARTICIPANT_NAME,
+            NamingRules.MAPPING_NAME,
+            NamingRules.HEADER_OR_PROPERTY_NAME);
   }
 
   @Test
