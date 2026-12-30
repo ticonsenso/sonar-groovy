@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -23,11 +23,15 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Test;
 import org.mockito.Mockito;
 import org.sonar.api.batch.fs.InputFile;
@@ -111,6 +115,37 @@ public class GroovySensorTest {
   }
 
   @Test
+  public void should_close_the_streams_it_opens() throws IOException {
+    Path sourceFile = TestUtils.getResource(getClass(), "../gmetrics/Greeting.groovy");
+    SensorContextTester context = SensorContextTester.create(sourceFile.getParent());
+    fileSystem = context.fileSystem();
+    // Without contents in memory, so that the file is read from the disk
+    DefaultInputFile groovyFile =
+        Mockito.spy(
+            TestInputFileBuilder.create("", sourceFile.getParent().toFile(), sourceFile.toFile())
+                .setLanguage(Groovy.KEY)
+                .initMetadata(new String(Files.readAllBytes(sourceFile), StandardCharsets.UTF_8))
+                .setCharset(StandardCharsets.UTF_8)
+                .build());
+    List<TrackedStream> streams = new ArrayList<>();
+    Mockito.doAnswer(
+            invocation -> {
+              TrackedStream stream = new TrackedStream((InputStream) invocation.callRealMethod());
+              streams.add(stream);
+              return stream;
+            })
+        .when(groovyFile)
+        .inputStream();
+    fileSystem.add(groovyFile);
+    when(fileLinesContextFactory.createFor(any(DefaultInputFile.class)))
+        .thenReturn(mock(FileLinesContext.class));
+
+    new GroovySensor(settings.asConfig(), fileLinesContextFactory, fileSystem).execute(context);
+
+    assertThat(streams).isNotEmpty().allMatch(stream -> stream.closed);
+  }
+
+  @Test
   public void test_toString() {
     assertThat(sensor).hasToString("GroovySensor");
   }
@@ -120,5 +155,19 @@ public class GroovySensorTest {
     DefaultSensorDescriptor defaultSensorDescriptor = new DefaultSensorDescriptor();
     sensor.describe(defaultSensorDescriptor);
     assertThat(defaultSensorDescriptor.languages()).containsOnly(Groovy.KEY);
+  }
+
+  private static class TrackedStream extends FilterInputStream {
+    private boolean closed;
+
+    TrackedStream(InputStream stream) {
+      super(stream);
+    }
+
+    @Override
+    public void close() throws IOException {
+      closed = true;
+      super.close();
+    }
   }
 }

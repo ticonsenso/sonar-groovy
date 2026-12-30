@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2023 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -22,8 +22,8 @@ import groovyjarjarantlr.Token;
 import groovyjarjarantlr.TokenStream;
 import groovyjarjarantlr.TokenStreamException;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.io.Serializable;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -160,10 +160,10 @@ public class GroovySensor implements Sensor {
     comments = 0;
     currentLine = 0;
     fileLinesContext = fileLinesContextFactory.createFor(groovyFile);
-    try (InputStreamReader streamReader =
-        new InputStreamReader(groovyFile.inputStream(), groovyFile.charset())) {
-      List<String> lines = IOUtils.readLines(groovyFile.inputStream(), groovyFile.charset());
-      GroovyLexer groovyLexer = new GroovyLexer(streamReader);
+    try {
+      String contents = groovyFile.contents();
+      List<String> lines = IOUtils.readLines(new StringReader(contents));
+      GroovyLexer groovyLexer = new GroovyLexer(new StringReader(contents));
       groovyLexer.setWhitespaceIncluded(true);
       TokenStream tokenStream = groovyLexer.plumb();
       Token token = tokenStream.nextToken();

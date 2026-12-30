@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -21,10 +21,8 @@ package org.sonar.plugins.groovy.foundation;
 import groovyjarjarantlr.Token;
 import groovyjarjarantlr.TokenStream;
 import groovyjarjarantlr.TokenStreamException;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -147,21 +145,20 @@ public class GroovyHighlighterAndTokenizer {
           new TypeOfTextToTokenTypes(TypeOfText.COMMENT, COMMENTS));
 
   private final InputFile inputFile;
-  private final File file;
   private boolean isAnnotation;
 
   public GroovyHighlighterAndTokenizer(InputFile inputFile) {
     this.inputFile = inputFile;
-    this.file = inputFile.file();
   }
 
   public void processFile(SensorContext context) {
     List<GroovyToken> tokens = new ArrayList<>();
     isAnnotation = false;
 
-    try (InputStreamReader streamReader =
-        new InputStreamReader(new FileInputStream(file), context.fileSystem().encoding())) {
-      GroovyLexer groovyLexer = new GroovyLexer(streamReader);
+    try {
+      // The contents come without byte order mark and in the charset of the file, the same text
+      // that the positions of the file refer to
+      GroovyLexer groovyLexer = new GroovyLexer(new StringReader(inputFile.contents()));
       groovyLexer.setWhitespaceIncluded(true);
       TokenStream tokenStream = groovyLexer.plumb();
       Token token = tokenStream.nextToken();
@@ -185,9 +182,9 @@ public class GroovyHighlighterAndTokenizer {
         type = token.getType();
       }
     } catch (TokenStreamException e) {
-      LOG.error("Unexpected token when lexing file: " + file.getName(), e);
+      LOG.error("Unexpected token when lexing file: " + inputFile.filename(), e);
     } catch (IOException e) {
-      LOG.error("Unable to read file: " + file.getName(), e);
+      LOG.error("Unable to read file: " + inputFile.filename(), e);
     }
 
     if (!tokens.isEmpty()) {

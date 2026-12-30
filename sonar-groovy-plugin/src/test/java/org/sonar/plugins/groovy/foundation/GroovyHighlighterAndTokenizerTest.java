@@ -1,7 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -22,17 +21,27 @@ package org.sonar.plugins.groovy.foundation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.File;
+import java.io.StringReader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.mockito.Mockito;
 import org.sonar.api.batch.fs.InputFile;
 import org.sonar.api.batch.fs.InputFile.Type;
+import org.sonar.api.batch.fs.internal.FileMetadata;
 import org.sonar.api.batch.fs.internal.TestInputFileBuilder;
 import org.sonar.api.batch.sensor.highlighting.TypeOfText;
 import org.sonar.api.batch.sensor.internal.SensorContextTester;
 import org.sonar.plugins.groovy.TestUtils;
 
 public class GroovyHighlighterAndTokenizerTest {
+
+  private static final String CODE = "class Saludo {\n  def texto = 'a\u00f1o' // nota\n}\n";
+
+  @Rule public TemporaryFolder temp = new TemporaryFolder();
 
   @Test
   public void should_highlight_keywords() throws Exception {
@@ -83,6 +92,7 @@ public class GroovyHighlighterAndTokenizerTest {
         TestInputFileBuilder.create("", file.getParentFile(), file)
             .setLanguage(Groovy.KEY)
             .setType(Type.MAIN)
+            .setCharset(StandardCharsets.UTF_8)
             .initMetadata(new String(Files.readAllBytes(file.toPath()), "UTF-8"))
             .build();
     context.fileSystem().add(inputFile);
@@ -136,6 +146,7 @@ public class GroovyHighlighterAndTokenizerTest {
         TestInputFileBuilder.create("", file.getParentFile(), file)
             .setLanguage(Groovy.KEY)
             .setType(Type.MAIN)
+            .setCharset(StandardCharsets.UTF_8)
             .initMetadata(new String(Files.readAllBytes(file.toPath()), "UTF-8"))
             .build();
     context.fileSystem().add(inputFile);
@@ -149,5 +160,51 @@ public class GroovyHighlighterAndTokenizerTest {
     assertThat(context.highlightingTypeAt(":Error.groovy", 2, 2)).containsOnly(TypeOfText.KEYWORD);
     assertThat(context.highlightingTypeAt(":Error.groovy", 3, 2)).isEmpty();
     Mockito.verify(context, Mockito.times(1)).newHighlighting();
+  }
+
+  @Test
+  public void should_read_the_file_with_its_own_charset() throws Exception {
+    // UTF-16 is not the charset of the project
+    assertTokensOfFile(CODE.getBytes(StandardCharsets.UTF_16LE), StandardCharsets.UTF_16LE);
+  }
+
+  @Test
+  public void should_not_take_the_byte_order_mark_as_code() throws Exception {
+    byte[] code = CODE.getBytes(StandardCharsets.UTF_8);
+    byte[] codeAfterMark = new byte[code.length + 3];
+    codeAfterMark[0] = (byte) 0xEF;
+    codeAfterMark[1] = (byte) 0xBB;
+    codeAfterMark[2] = (byte) 0xBF;
+    System.arraycopy(code, 0, codeAfterMark, 3, code.length);
+
+    assertTokensOfFile(codeAfterMark, StandardCharsets.UTF_8);
+  }
+
+  private void assertTokensOfFile(byte[] bytes, Charset charset) throws Exception {
+    File baseDir = temp.newFolder();
+    File file = new File(baseDir, "Saludo.groovy");
+    Files.write(file.toPath(), bytes);
+
+    SensorContextTester context = SensorContextTester.create(baseDir);
+    context.fileSystem().setEncoding(StandardCharsets.UTF_8);
+    // Without contents in memory, so that the file is read from the disk
+    InputFile inputFile =
+        TestInputFileBuilder.create("", baseDir, file)
+            .setLanguage(Groovy.KEY)
+            .setType(Type.MAIN)
+            .setCharset(charset)
+            .setMetadata(new FileMetadata(warning -> {}).readMetadata(new StringReader(CODE)))
+            .build();
+    context.fileSystem().add(inputFile);
+
+    new GroovyHighlighterAndTokenizer(inputFile).processFile(context);
+
+    assertThat(context.cpdTokens(":Saludo.groovy"))
+        .extracting("value")
+        .containsExactly("classSaludo{", "deftexto=LITERAL// nota", "}");
+    assertThat(context.highlightingTypeAt(":Saludo.groovy", 1, 0)).containsOnly(TypeOfText.KEYWORD);
+    assertThat(context.highlightingTypeAt(":Saludo.groovy", 2, 14)).containsOnly(TypeOfText.STRING);
+    assertThat(context.highlightingTypeAt(":Saludo.groovy", 2, 20))
+        .containsOnly(TypeOfText.COMMENT);
   }
 }
