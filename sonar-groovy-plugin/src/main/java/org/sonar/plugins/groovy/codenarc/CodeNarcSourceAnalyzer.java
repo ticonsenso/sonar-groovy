@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2023 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -18,7 +18,11 @@
  */
 package org.sonar.plugins.groovy.codenarc;
 
+import java.io.File;
 import java.io.IOException;
+import java.net.URI;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -30,7 +34,6 @@ import org.codenarc.results.FileResults;
 import org.codenarc.results.Results;
 import org.codenarc.rule.Violation;
 import org.codenarc.ruleset.RuleSet;
-import org.codenarc.source.SourceString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.sonar.api.batch.fs.InputFile;
@@ -40,9 +43,27 @@ public class CodeNarcSourceAnalyzer extends AbstractSourceAnalyzer {
 
   private final Map<InputFile, List<Violation>> violationsByFile = new HashMap<>();
   private final List<InputFile> sourceFiles;
+  private final URI baseDir;
 
-  public CodeNarcSourceAnalyzer(List<InputFile> sourceFiles) {
+  /**
+   * @param baseDir the directory that the paths given to CodeNarc are relative to
+   */
+  public CodeNarcSourceAnalyzer(List<InputFile> sourceFiles, File baseDir) {
     this.sourceFiles = sourceFiles;
+    this.baseDir = uriOf(baseDir.toPath());
+  }
+
+  /**
+   * An input file may be known by its real path, where a short or differently cased name of a
+   * folder is replaced by the real one. The base directory is taken in the same form, or the paths
+   * of the files would not be relative to it.
+   */
+  private static URI uriOf(Path directory) {
+    try {
+      return directory.toRealPath(LinkOption.NOFOLLOW_LINKS).toUri();
+    } catch (IOException e) {
+      return directory.toAbsolutePath().normalize().toUri();
+    }
   }
 
   @Override
@@ -57,8 +78,9 @@ public class CodeNarcSourceAnalyzer extends AbstractSourceAnalyzer {
     List<FileResults> results = new LinkedList<>();
     for (InputFile inputFile : sourceFiles) {
       try {
-        List<Violation> violations =
-            collectViolations(new SourceString(inputFile.contents()), ruleSet);
+        InputFileSourceCode source =
+            new InputFileSourceCode(inputFile.contents(), pathOf(inputFile), inputFile.filename());
+        List<Violation> violations = collectViolations(source, ruleSet);
         violationsByFile.put(inputFile, violations);
         FileResults result = new FileResults(inputFile.uri().toString(), violations);
         results.add(result);
@@ -67,6 +89,15 @@ public class CodeNarcSourceAnalyzer extends AbstractSourceAnalyzer {
       }
     }
     return results;
+  }
+
+  /**
+   * The path of the file from the base directory, with '/' as separator, or its whole path when it
+   * is out of that directory. Some rules only apply to the files whose path matches a pattern, and
+   * the path gets into the message of some issues.
+   */
+  private String pathOf(InputFile inputFile) {
+    return baseDir.relativize(inputFile.uri()).getPath();
   }
 
   @Override

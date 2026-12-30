@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -213,6 +213,30 @@ public class CodeNarcSensorTest {
     sensor.execute(sensorContextTester);
 
     assertThat(sensorContextTester.allIssues()).hasSize(2);
+  }
+
+  @Test
+  public void should_give_the_name_of_the_file_to_code_narc() throws IOException {
+
+    addFileWithContent("src/sample.groovy", "package source\nclass SourceFile1 {\n}");
+
+    ActiveRulesBuilderWrapper activeRulesBuilder =
+        new ActiveRulesBuilderWrapper()
+            .addRule("org.codenarc.rule.naming.ClassNameSameAsFilenameRule")
+            .setInternalKey("ClassNameSameAsFilename");
+    sensorContextTester.setActiveRules(activeRulesBuilder.build());
+
+    CodeNarcSensor sensor =
+        new CodeNarcSensor(
+            sensorContextTester.activeRules(),
+            new GroovyFileSystem(sensorContextTester.fileSystem()));
+    sensor.execute(sensorContextTester);
+
+    assertThat(sensorContextTester.allIssues())
+        .extracting(issue -> issue.primaryLocation().message())
+        .containsExactly(
+            "Class `SourceFile1` is the only class in `sample.groovy`. In such a case the file and"
+                + " the class should have the same name.");
   }
 
   private Path getReportWithUpdatedSourceDir() throws IOException {
