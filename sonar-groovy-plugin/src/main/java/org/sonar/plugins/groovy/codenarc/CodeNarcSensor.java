@@ -22,6 +22,7 @@ import ch.qos.logback.classic.Level;
 import java.io.File;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -228,7 +229,8 @@ public class CodeNarcSensor implements Sensor {
     try {
       StringWriter writer = new StringWriter();
       new CodeNarcProfileExporter(writer).exportProfile(activeRules);
-      FileUtils.writeStringToFile(file, writer.toString());
+      // CodeNarc reads this file with the default charset of the JVM, whatever its XML header says
+      FileUtils.writeStringToFile(file, writer.toString(), Charset.defaultCharset());
     } catch (IOException e) {
       throw new IllegalStateException("Can not generate CodeNarc configuration file", e);
     }

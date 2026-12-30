@@ -239,6 +239,29 @@ public class CodeNarcSensorTest {
                 + " the class should have the same name.");
   }
 
+  @Test
+  public void should_give_code_narc_the_parameters_as_they_are() throws IOException {
+
+    addFileWithContent(
+        "src/sample.groovy", "package source\nclass SourceFile1 {\n  def text = 'a\u00f1o'\n}");
+
+    // CodeNarc reads the profile from a file: a character that is not ASCII has to survive
+    ActiveRulesBuilderWrapper activeRulesBuilder =
+        new ActiveRulesBuilderWrapper()
+            .addRule("org.codenarc.rule.generic.IllegalStringRule.fixed")
+            .setInternalKey("IllegalString")
+            .addParam("string", "a\u00f1o");
+    sensorContextTester.setActiveRules(activeRulesBuilder.build());
+
+    CodeNarcSensor sensor =
+        new CodeNarcSensor(
+            sensorContextTester.activeRules(),
+            new GroovyFileSystem(sensorContextTester.fileSystem()));
+    sensor.execute(sensorContextTester);
+
+    assertThat(sensorContextTester.allIssues()).hasSize(1);
+  }
+
   private Path getReportWithUpdatedSourceDir() throws IOException {
     Path reportUpdated = temp.newFile().toPath();
     String newSourceDir =
