@@ -247,9 +247,20 @@ public class IflowScriptRulesTest {
             new HardCodedCatalogRule(),
             new HardCodedCredentialRule(),
             new AuthorizationHeaderInScriptRule(),
-            new ScriptBindingVariableRule())) {
+            new ScriptBindingVariableRule(),
+            new DynamicSqlRule(),
+            new SecretInLogRule(),
+            new SecretInUrlRule(),
+            new HardCodedEmailAddressRule(),
+            new UnconditionalLogAttachmentRule(),
+            new UnapprovedImportRule(),
+            new UndocumentedMethodRule(),
+            new DocumentationTooLongRule())) {
       assertThat(violations(rule, script)).as(rule.getName()).isEmpty();
     }
+    // The script has no comment at all
+    assertThat(lines(violations(new ScriptWithoutCommentsRule(), script))).containsExactly(1);
+    assertThat(lines(violations(new ScriptDocumentationTagsRule(), script))).containsExactly(1);
     assertThat(lines(violations(new MagicNumberRule(), script))).containsExactly(9);
   }
 

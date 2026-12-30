@@ -36,6 +36,11 @@ public abstract class IflowScriptRule extends AbstractAstVisitorRule {
     this.visitorClass = visitorClass;
   }
 
+  /** For a rule that reads the text of the script instead of visiting its tree. */
+  protected IflowScriptRule(String name, int priority) {
+    this(name, priority, null);
+  }
+
   @Override
   public String getName() {
     return name;

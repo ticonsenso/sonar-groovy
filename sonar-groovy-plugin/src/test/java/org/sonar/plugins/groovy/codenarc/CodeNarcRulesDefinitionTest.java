@@ -28,9 +28,12 @@ import org.sonar.api.rules.RuleType;
 import org.sonar.api.server.rule.RulesDefinition;
 import org.sonar.api.server.rule.RulesDefinition.Rule;
 import org.sonar.plugins.groovy.foundation.Groovy;
+import org.sonar.plugins.groovy.iflow.script.DynamicSqlRule;
 import org.sonar.plugins.groovy.iflow.script.HardCodedAddressRule;
 import org.sonar.plugins.groovy.iflow.script.IflowScriptRules;
 import org.sonar.plugins.groovy.iflow.script.MagicNumberRule;
+import org.sonar.plugins.groovy.iflow.script.ScriptDocumentationTagsRule;
+import org.sonar.plugins.groovy.iflow.script.UndocumentedMethodRule;
 
 public class CodeNarcRulesDefinitionTest {
 
@@ -46,7 +49,7 @@ public class CodeNarcRulesDefinitionTest {
     assertThat(repository.language()).isEqualTo(Groovy.KEY);
 
     List<Rule> rules = repository.rules();
-    assertThat(rules).hasSize(403);
+    assertThat(rules).hasSize(413);
 
     List<String> missingDebt = new LinkedList<>();
     for (Rule rule : rules) {
@@ -104,7 +107,7 @@ public class CodeNarcRulesDefinitionTest {
 
     List<Rule> rules =
         repository.rules().stream().filter(rule -> rule.tags().contains("iflow")).toList();
-    assertThat(rules).hasSize(6);
+    assertThat(rules).hasSize(16);
     assertThat(rules).extracting(Rule::key).containsAll(IflowScriptRules.defaultProfileKeys());
     for (Rule rule : rules) {
       assertThat(rule.key()).as(rule.key()).endsWith("." + rule.internalKey() + "Rule");
@@ -122,6 +125,13 @@ public class CodeNarcRulesDefinitionTest {
         .extracting(RulesDefinition.Param::key)
         .containsOnly("ignoredHosts");
     assertThat(IflowScriptRules.defaultProfileKeys())
-        .doesNotContain(MagicNumberRule.class.getName());
+        .hasSize(13)
+        .doesNotContain(
+            MagicNumberRule.class.getName(),
+            UndocumentedMethodRule.class.getName(),
+            ScriptDocumentationTagsRule.class.getName());
+    Rule sql = repository.rule(DynamicSqlRule.class.getName());
+    assertThat(sql.type()).isEqualTo(RuleType.SECURITY_HOTSPOT);
+    assertThat(sql.securityStandards()).contains("cwe:89");
   }
 }
