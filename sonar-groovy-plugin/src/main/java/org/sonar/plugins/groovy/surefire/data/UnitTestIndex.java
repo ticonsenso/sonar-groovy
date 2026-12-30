@@ -1,7 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
- *  
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -33,12 +32,7 @@ public class UnitTestIndex {
   }
 
   public UnitTestClassReport index(String classname) {
-    UnitTestClassReport classReport = indexByClassname.get(classname);
-    if (classReport == null) {
-      classReport = new UnitTestClassReport();
-      indexByClassname.put(classname, classReport);
-    }
-    return classReport;
+    return indexByClassname.computeIfAbsent(classname, name -> new UnitTestClassReport());
   }
 
   public UnitTestClassReport get(String classname) {
@@ -71,5 +65,4 @@ public class UnitTestIndex {
   public void remove(String classname) {
     indexByClassname.remove(classname);
   }
-
 }

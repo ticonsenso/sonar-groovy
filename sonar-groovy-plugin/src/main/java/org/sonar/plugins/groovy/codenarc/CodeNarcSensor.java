@@ -54,7 +54,9 @@ import org.sonar.plugins.groovy.foundation.GroovyFileSystem;
 
 public class CodeNarcSensor implements Sensor {
 
-  @Deprecated static final String CODENARC_REPORT_PATH = "sonar.groovy.codenarc.reportPath";
+  /** Former name of {@link #CODENARC_REPORT_PATHS}, declared as its deprecated key. */
+  static final String CODENARC_REPORT_PATH = "sonar.groovy.codenarc.reportPath";
+
   static final String CODENARC_REPORT_PATHS = "sonar.groovy.codenarc.reportPaths";
 
   private static final Logger LOG = LoggerFactory.getLogger(CodeNarcSensor.class);
@@ -102,22 +104,7 @@ public class CodeNarcSensor implements Sensor {
     // Should we reuse existing report from CodeNarc ?
     if (context.config().hasKey(CODENARC_REPORT_PATHS)) {
       // Yes
-      String[] codeNarcReportPaths = context.config().getStringArray(CODENARC_REPORT_PATHS);
-      if (codeNarcReportPaths.length == 0) {
-        Optional<String> legacyOption = context.config().get(CODENARC_REPORT_PATH);
-        if (legacyOption.isPresent()) {
-          codeNarcReportPaths = new String[] {legacyOption.get()};
-        }
-      }
-      List<File> reports = new ArrayList<>();
-      for (String path : codeNarcReportPaths) {
-        File report = context.fileSystem().resolvePath(path);
-        if (!report.isFile() || !report.exists()) {
-          LOG.warn("Groovy report not found");
-        } else {
-          reports.add(report);
-        }
-      }
+      List<File> reports = existingReports(context, reportPaths(context));
       if (!reports.isEmpty()) {
         parseReport(context, reports);
       }
@@ -125,6 +112,30 @@ public class CodeNarcSensor implements Sensor {
       // No, run CodeNarc
       runCodeNarc(context);
     }
+  }
+
+  private static String[] reportPaths(SensorContext context) {
+    String[] codeNarcReportPaths = context.config().getStringArray(CODENARC_REPORT_PATHS);
+    if (codeNarcReportPaths.length == 0) {
+      Optional<String> legacyOption = context.config().get(CODENARC_REPORT_PATH);
+      if (legacyOption.isPresent()) {
+        codeNarcReportPaths = new String[] {legacyOption.get()};
+      }
+    }
+    return codeNarcReportPaths;
+  }
+
+  private static List<File> existingReports(SensorContext context, String[] paths) {
+    List<File> reports = new ArrayList<>();
+    for (String path : paths) {
+      File report = context.fileSystem().resolvePath(path);
+      if (!report.isFile() || !report.exists()) {
+        LOG.warn("Groovy report not found");
+      } else {
+        reports.add(report);
+      }
+    }
+    return reports;
   }
 
   private void parseReport(SensorContext context, List<File> reports) {

@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2023 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -35,6 +35,7 @@ import org.sonar.api.scan.filesystem.PathResolver;
 public final class SurefireUtils {
 
   private static final Logger LOGGER = LoggerFactory.getLogger(SurefireUtils.class);
+
   /**
    * @since 1.7
    */
@@ -54,7 +55,7 @@ public final class SurefireUtils {
   public static List<File> getReportDirectories(
       Configuration settings, FileSystem fs, PathResolver pathResolver) {
     List<File> dirs = getReportDirectoriesFromProperty(settings, fs, pathResolver);
-    if (dirs.size() > 0) {
+    if (!dirs.isEmpty()) {
       return dirs;
     }
     return Collections.singletonList(new File(fs.baseDir(), "target/surefire-reports"));

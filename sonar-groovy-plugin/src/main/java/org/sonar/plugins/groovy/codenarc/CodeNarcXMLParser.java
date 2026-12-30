@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -32,6 +32,9 @@ import org.sonar.api.batch.fs.InputFile.Type;
 import org.sonar.plugins.groovy.utils.StaxParser;
 
 public final class CodeNarcXMLParser implements StaxParser.XmlStreamHandler {
+
+  /** Separator of the names of a CodeNarc report, whatever the operating system that wrote it. */
+  private static final String SEPARATOR = "/";
 
   private final List<CodeNarcViolation> result = new ArrayList<>();
   private final FileSystem fileSystem;
@@ -91,7 +94,7 @@ public final class CodeNarcXMLParser implements StaxParser.XmlStreamHandler {
     while (sourceDirectoryCursor.getNext() != null) {
       String value = sourceDirectoryCursor.getElemStringValue();
       if (StringUtils.isNotBlank(value)) {
-        sourceDirectories.add(value.trim().replaceAll("\\\\", "/") + "/");
+        sourceDirectories.add(value.trim().replace("\\", SEPARATOR) + SEPARATOR);
       }
     }
   }
@@ -99,13 +102,14 @@ public final class CodeNarcXMLParser implements StaxParser.XmlStreamHandler {
   private String getFilename(List<String> sourceDirectories, String packPath, String attrFilename)
       throws XMLStreamException {
     FilePredicates pred = fileSystem.predicates();
+    String inPackage = packPath + SEPARATOR + attrFilename;
     for (String directory : sourceDirectories) {
-      String path = directory + packPath + "/" + attrFilename;
+      String path = directory + inPackage;
       if (fileSystem.hasFiles(pred.and(pred.hasType(Type.MAIN), pred.hasAbsolutePath(path)))) {
         return path;
       }
     }
-    return packPath + "/" + attrFilename;
+    return inPackage;
   }
 
   public static class CodeNarcViolation {

@@ -152,9 +152,16 @@ public class GroovyHighlighterAndTokenizer {
   }
 
   public void processFile(SensorContext context) {
-    List<GroovyToken> tokens = new ArrayList<>();
     isAnnotation = false;
+    List<GroovyToken> tokens = readTokens();
+    if (!tokens.isEmpty()) {
+      saveTokens(context, tokens);
+    }
+  }
 
+  /** The tokens of the file, up to its end or up to the point where the lexer fails. */
+  private List<GroovyToken> readTokens() {
+    List<GroovyToken> tokens = new ArrayList<>();
     try {
       // The contents come without byte order mark and in the charset of the file, the same text
       // that the positions of the file refer to
@@ -186,35 +193,36 @@ public class GroovyHighlighterAndTokenizer {
     } catch (IOException e) {
       LOG.error("Unable to read file: " + inputFile.filename(), e);
     }
+    return tokens;
+  }
 
-    if (!tokens.isEmpty()) {
-      boolean isNotTest = inputFile.type() != InputFile.Type.TEST;
-      NewCpdTokens cpdTokens = isNotTest ? context.newCpdTokens().onFile(inputFile) : null;
-      NewHighlighting highlighting = context.newHighlighting().onFile(inputFile);
-      for (GroovyToken groovyToken : tokens) {
-        if (isNotTest) {
-          cpdTokens =
-              cpdTokens.addToken(
-                  groovyToken.startLine,
-                  groovyToken.startColumn,
-                  groovyToken.endLine,
-                  groovyToken.endColumn,
-                  groovyToken.value);
-        }
-        if (groovyToken.typeOfText != null) {
-          highlighting =
-              highlighting.highlight(
-                  groovyToken.startLine,
-                  groovyToken.startColumn,
-                  groovyToken.endLine,
-                  groovyToken.endColumn,
-                  groovyToken.typeOfText);
-        }
-      }
-      highlighting.save();
+  private void saveTokens(SensorContext context, List<GroovyToken> tokens) {
+    boolean isNotTest = inputFile.type() != InputFile.Type.TEST;
+    NewCpdTokens cpdTokens = isNotTest ? context.newCpdTokens().onFile(inputFile) : null;
+    NewHighlighting highlighting = context.newHighlighting().onFile(inputFile);
+    for (GroovyToken groovyToken : tokens) {
       if (isNotTest) {
-        cpdTokens.save();
+        cpdTokens =
+            cpdTokens.addToken(
+                groovyToken.startLine,
+                groovyToken.startColumn,
+                groovyToken.endLine,
+                groovyToken.endColumn,
+                groovyToken.value);
       }
+      if (groovyToken.typeOfText != null) {
+        highlighting =
+            highlighting.highlight(
+                groovyToken.startLine,
+                groovyToken.startColumn,
+                groovyToken.endLine,
+                groovyToken.endColumn,
+                groovyToken.typeOfText);
+      }
+    }
+    highlighting.save();
+    if (isNotTest) {
+      cpdTokens.save();
     }
   }
 

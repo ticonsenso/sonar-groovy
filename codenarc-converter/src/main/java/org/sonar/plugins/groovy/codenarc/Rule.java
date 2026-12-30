@@ -222,11 +222,11 @@ public class Rule {
     if (value == null) {
       return "";
     }
-    if (value instanceof Object[]) {
-      return StringUtils.join((Object[]) value, ',');
+    if (value instanceof Object[] array) {
+      return StringUtils.join(array, ',');
     }
-    if (value instanceof Collection) {
-      return StringUtils.join((Collection<?>) value, ',');
+    if (value instanceof Collection<?> collection) {
+      return StringUtils.join(collection, ',');
     }
     return String.valueOf(value);
   }
@@ -281,8 +281,7 @@ public class Rule {
       case "unnecessary":
         results.add("clumsy");
         break;
-      case "formatting":
-      case "naming":
+      case "formatting", "naming":
         results.add("convention");
         break;
       case "concurrency":
@@ -362,46 +361,46 @@ public class Rule {
    */
   private String handleUrls(String description) {
     String result = description;
-    String[] urls = extractUrls(description);
-    if (urls.length > 0) {
-      for (String url : urls) {
-        String copy = url;
-        boolean trailingAcc = false;
-        if (!copy.startsWith("{")) {
-          copy = "<a>" + copy + "</a>";
-        } else if (copy.startsWith("{http")) {
-          if ('}' == result.charAt(result.indexOf(copy) + copy.length() + 2)) {
-            trailingAcc = true;
-            copy = "<a>" + copy.substring(1) + "</a>";
-          } else {
-            copy = "<a href=\"" + copy.replace("{", "").replace("}", "\">") + "</a>";
-          }
-        } else if (copy.startsWith("{./")) {
-          copy =
-              "<a href=\"http://codenarc.sourceforge.net/"
-                  + copy.replace("{./", "").replace("}", "\">")
-                  + "</a>";
-        }
-        result = result.replace("{{" + url + "}}" + (trailingAcc ? "}" : ""), copy);
-      }
+    for (String url : extractUrls(description)) {
+      boolean trailingAcc = url.startsWith("{http") && isFollowedByBrace(result, url);
+      result =
+          result.replace("{{" + url + "}}" + (trailingAcc ? "}" : ""), asLink(url, trailingAcc));
     }
     return result;
   }
 
+  /** Tells a direct link in three braces from a renamed link, where the name follows the URL. */
+  private static boolean isFollowedByBrace(String text, String url) {
+    return '}' == text.charAt(text.indexOf(url) + url.length() + 2);
+  }
+
+  private static String asLink(String url, boolean trailingAcc) {
+    if (!url.startsWith("{")) {
+      return "<a>" + url + "</a>";
+    }
+    if (url.startsWith("{http")) {
+      return trailingAcc
+          ? "<a>" + url.substring(1) + "</a>"
+          : "<a href=\"" + url.replace("{", "").replace("}", "\">") + "</a>";
+    }
+    if (url.startsWith("{./")) {
+      return "<a href=\"http://codenarc.sourceforge.net/"
+          + url.replace("{./", "").replace("}", "\">")
+          + "</a>";
+    }
+    return url;
+  }
+
   private static String[] extractUrls(String description) {
     List<String> urls = Lists.newArrayList();
-    int index = 0;
-    while (index < description.length()) {
-      int start = description.indexOf("{{", index);
-      if (start == -1) {
-        break;
-      }
+    int start = description.indexOf("{{");
+    while (start != -1) {
       int end = description.indexOf("}}", start);
       if (end == -1) {
         break;
       }
       urls.add(description.substring(start + 2, end));
-      index = end;
+      start = description.indexOf("{{", end);
     }
     if (urls.isEmpty()) {
       return new String[] {};

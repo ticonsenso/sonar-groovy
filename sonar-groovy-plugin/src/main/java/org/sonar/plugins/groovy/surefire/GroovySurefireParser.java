@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import javax.xml.stream.XMLStreamException;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -64,10 +63,7 @@ public class GroovySurefireParser {
   }
 
   private static List<File> getReports(List<File> dirs) {
-    return dirs.stream()
-        .map(dir -> getReports(dir))
-        .flatMap(Arrays::stream)
-        .collect(Collectors.toList());
+    return dirs.stream().map(dir -> getReports(dir)).flatMap(Arrays::stream).toList();
   }
 
   private static File[] getReports(File dir) {

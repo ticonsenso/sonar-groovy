@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -30,7 +30,9 @@ public class CodeNarcRulesDefinition implements RulesDefinition {
 
   public static final String REPOSITORY_KEY = Groovy.KEY;
   public static final String REPOSITORY_NAME = "CodeNarc";
-  private static final String COST_FILE_PATH = "/org/sonar/plugins/groovy/cost.csv";
+
+  /** Resource of the plugin, read from its own jar. */
+  private static final String COST_RESOURCE = "/org/sonar/plugins/groovy/cost.csv";
 
   @Override
   public void define(Context context) {
@@ -64,7 +66,7 @@ public class CodeNarcRulesDefinition implements RulesDefinition {
     lines =
         IOUtils.readLines(
             Objects.requireNonNull(
-                CodeNarcRulesDefinition.class.getResourceAsStream(COST_FILE_PATH)),
+                CodeNarcRulesDefinition.class.getResourceAsStream(COST_RESOURCE)),
             StandardCharsets.UTF_8);
 
     lines.stream().skip(1).forEach(line -> CodeNarcRulesDefinition.completeCost(line, result));

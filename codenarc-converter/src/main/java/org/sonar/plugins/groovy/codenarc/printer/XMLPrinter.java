@@ -105,7 +105,7 @@ public final class XMLPrinter {
     xmlStringBuilder.append(LINE_SEPARATOR);
     if (!rule.tags.isEmpty()) {
       for (String tag : rule.tags) {
-        xmlStringBuilder.append("    <tag>" + tag + "</tag>");
+        xmlStringBuilder.append("    <tag>").append(tag).append("</tag>");
         xmlStringBuilder.append(LINE_SEPARATOR);
       }
     }
@@ -116,16 +116,20 @@ public final class XMLPrinter {
       for (RuleParameter parameter : sortedParameters) {
         xmlStringBuilder.append("    <param>");
         xmlStringBuilder.append(LINE_SEPARATOR);
-        xmlStringBuilder.append("      <key>" + parameter.key() + "</key>");
+        xmlStringBuilder.append("      <key>").append(parameter.key()).append("</key>");
         xmlStringBuilder.append(LINE_SEPARATOR);
         if (StringUtils.isNotBlank(parameter.description())) {
-          xmlStringBuilder.append(
-              "      <description><![CDATA[" + parameter.description() + "]]></description>");
+          xmlStringBuilder
+              .append("      <description><![CDATA[")
+              .append(parameter.description())
+              .append("]]></description>");
           xmlStringBuilder.append(LINE_SEPARATOR);
         }
         if (StringUtils.isNotBlank(parameter.defaultValue())) {
-          xmlStringBuilder.append(
-              "      <defaultValue>" + escape(parameter.defaultValue()) + "</defaultValue>");
+          xmlStringBuilder
+              .append("      <defaultValue>")
+              .append(escape(parameter.defaultValue()))
+              .append("</defaultValue>");
           xmlStringBuilder.append(LINE_SEPARATOR);
         }
         xmlStringBuilder.append("    </param>");

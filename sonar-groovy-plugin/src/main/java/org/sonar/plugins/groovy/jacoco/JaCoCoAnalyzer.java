@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -174,8 +174,7 @@ public class JaCoCoAnalyzer {
       ILine line = coverage.getLine(lineId);
       boolean ignore = false;
       switch (line.getInstructionCounter().getStatus()) {
-        case ICounter.FULLY_COVERED:
-        case ICounter.PARTLY_COVERED:
+        case ICounter.FULLY_COVERED, ICounter.PARTLY_COVERED:
           hits = 1;
           break;
         case ICounter.NOT_COVERED:

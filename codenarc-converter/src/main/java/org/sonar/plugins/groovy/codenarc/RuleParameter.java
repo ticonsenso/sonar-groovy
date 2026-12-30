@@ -19,10 +19,17 @@
 package org.sonar.plugins.groovy.codenarc;
 
 import com.google.auto.value.AutoValue;
+import java.util.Comparator;
+import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 
 @AutoValue
 public abstract class RuleParameter implements Comparable<RuleParameter> {
+
+  private static final Comparator<RuleParameter> ORDER =
+      Comparator.comparing(RuleParameter::key)
+          .thenComparing(RuleParameter::description)
+          .thenComparing(RuleParameter::defaultValue);
 
   public abstract String key();
 
@@ -77,8 +84,20 @@ public abstract class RuleParameter implements Comparable<RuleParameter> {
         + "]";
   }
 
+  /** By key, and then by the other values, so that it only gives 0 for equal parameters. */
   @Override
   public int compareTo(RuleParameter o) {
-    return key().compareTo(o.key());
+    return ORDER.compare(this, o);
+  }
+
+  /** Equal parameters are the ones that {@link #compareTo} does not tell apart. */
+  @Override
+  public final boolean equals(Object o) {
+    return o instanceof RuleParameter other && compareTo(other) == 0;
+  }
+
+  @Override
+  public final int hashCode() {
+    return Objects.hash(key(), description(), defaultValue());
   }
 }
