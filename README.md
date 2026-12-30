@@ -61,6 +61,47 @@ when analyzing JaCoCo reports. Consequently, property `sonar.groovy.binaries`
 has to be configured for the analysis (comma-separated paths to binary
 folders). For Maven and gradle projects, the property is automatically set.
 
+## Integration Flows of SAP Cloud Integration
+
+This plugin has rules for the files of an integration flow (iFlow) exported
+from SAP Cloud Integration: its Groovy scripts, its design (the `.iflw` file)
+and its WSDL files. They report what an iFlow carries written from one
+environment, such as an address or the name of a credential, and so takes
+unchanged to the next one when it is transported. The names and descriptions
+of these rules are written in Spanish, and each description has the sections
+"Por qué es un problema" and "Cómo corregirlo".
+
+*Scripts*: The rules are in the CodeNarc repository (`grvy`) with the tag
+`iflow`.
+
+Rule                        | Reports                                                              | In "Sonar way"
+----------------------------|----------------------------------------------------------------------|---------------
+HardCodedAddress            | A URL with its host, or an IP address, written in the script         | yes
+HardCodedCatalog            | A map, a list or a `switch` of fixed values                          | yes
+HardCodedCredential         | A text assigned to a variable, field or key named as a secret        | yes
+AuthorizationHeaderInScript | A script that writes the `Authorization` header                      | yes
+ScriptBindingVariable       | A variable assigned without being declared, which goes to the binding | yes
+MagicNumber                 | A number written without a name                                      | no
+
+*Design and WSDL*: The `.iflw` file has its own language (`iflow`), repository
+of rules and "Sonar way" profile, which activates the six rules below. Its
+suffixes are set with the `sonar.iflow.file.suffixes` property. The WSDL files
+are read only in a project that has an `.iflw` file.
+
+Rule                | Reports
+--------------------|--------------------------------------------------------------------
+WsdlFixedAddress    | The address of a system in the `location` of a WSDL
+FixedAddress        | An address written in an adapter or a step, not in a parameter
+FixedCredentialName | The name of a credential or of a data source written in an adapter
+FixedLocationId     | A Location ID written in an adapter
+DefaultSenderRole   | A sender channel authorized with the role `ESBMessaging.send`
+FixedSecret         | A Content Modifier that gives a constant value to a secret
+
+To analyze an exported iFlow, set `sonar.sources` to a folder that holds its
+scripts (`src/main/resources/script`), its design
+(`src/main/resources/scenarioflows/integrationflow`) and its WSDL files, for
+example `src/main/resources`.
+
 ## Coverage Results Import
 
 For coverage, it is recommended to use the generic [SonarQube JaCoCo
