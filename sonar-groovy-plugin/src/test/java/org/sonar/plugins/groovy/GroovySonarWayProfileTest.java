@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2023 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -45,7 +45,7 @@ public class GroovySonarWayProfileTest {
         profileContext.profile(Groovy.KEY, "Sonar way");
     assertThat(profile.language()).isEqualTo(Groovy.KEY);
     List<BuiltInActiveRule> activeRules = profile.rules();
-    assertThat(activeRules).as("Expected number of rules in profile").hasSize(58);
+    assertThat(activeRules).as("Expected number of rules in profile").hasSize(62);
     assertThat(profile.name()).isEqualTo("Sonar way");
 
     // Check that we use severity from the read rule and not default one.

@@ -42,6 +42,8 @@ import org.sonar.api.batch.sensor.internal.SensorContextTester;
 import org.sonar.api.config.internal.MapSettings;
 import org.sonar.plugins.groovy.foundation.Groovy;
 import org.sonar.plugins.groovy.foundation.GroovyFileSystem;
+import org.sonar.plugins.groovy.iflow.script.HardCodedAddressRule;
+import org.sonar.plugins.groovy.iflow.script.HardCodedCatalogRule;
 
 public class CodeNarcSensorTest {
   @Rule public TemporaryFolder temp = new TemporaryFolder();
@@ -259,6 +261,40 @@ public class CodeNarcSensorTest {
     sensor.execute(sensorContextTester);
 
     assertThat(sensorContextTester.allIssues()).hasSize(1);
+  }
+
+  /**
+   * The rules that are not of CodeNarc go through it like the others: class, name and parameters.
+   */
+  @Test
+  public void should_run_the_rules_for_the_scripts_of_an_integration_flow() {
+
+    addFileWithContent(
+        "src/script1.groovy",
+        "def url = 'https://api.proveedor.test/v1'\ndef paises = ['EC', 'PE', 'CO']\n");
+
+    ActiveRulesBuilderWrapper activeRulesBuilder =
+        new ActiveRulesBuilderWrapper()
+            .addRule(HardCodedAddressRule.class.getName())
+            .setInternalKey(HardCodedAddressRule.NAME)
+            .addRule(HardCodedCatalogRule.class.getName())
+            .setInternalKey(HardCodedCatalogRule.NAME)
+            .addParam("minimumEntries", "3");
+    sensorContextTester.setActiveRules(activeRulesBuilder.build());
+
+    CodeNarcSensor sensor =
+        new CodeNarcSensor(
+            sensorContextTester.activeRules(),
+            new GroovyFileSystem(sensorContextTester.fileSystem()));
+    sensor.execute(sensorContextTester);
+
+    assertThat(sensorContextTester.allIssues())
+        .extracting(
+            issue ->
+                issue.ruleKey().rule() + ":" + issue.primaryLocation().textRange().start().line())
+        .containsExactlyInAnyOrder(
+            HardCodedAddressRule.class.getName() + ":1",
+            HardCodedCatalogRule.class.getName() + ":2");
   }
 
   private Path getReportWithUpdatedSourceDir() throws IOException {

@@ -25,6 +25,7 @@ import org.sonar.api.server.debt.DebtRemediationFunction;
 import org.sonar.api.server.rule.RulesDefinition;
 import org.sonar.api.server.rule.RulesDefinitionXmlLoader;
 import org.sonar.plugins.groovy.foundation.Groovy;
+import org.sonar.plugins.groovy.iflow.script.IflowScriptRules;
 
 public class CodeNarcRulesDefinition implements RulesDefinition {
 
@@ -45,6 +46,8 @@ public class CodeNarcRulesDefinition implements RulesDefinition {
         CodeNarcRulesDefinition.class.getResourceAsStream("/org/sonar/plugins/groovy/rules.xml"),
         "UTF-8");
     addRemediationCost(repository.rules());
+    // Not in rules.xml, which is generated from the rules of CodeNarc
+    IflowScriptRules.define(repository);
     repository.done();
   }
 

@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -25,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import org.sonar.api.server.profile.BuiltInQualityProfilesDefinition;
 import org.sonar.plugins.groovy.codenarc.CodeNarcRulesDefinition;
 import org.sonar.plugins.groovy.foundation.Groovy;
+import org.sonar.plugins.groovy.iflow.script.IflowScriptRules;
 import org.sonarsource.api.sonarlint.SonarLintSide;
 
 @SonarLintSide
@@ -36,6 +37,8 @@ public class GroovySonarWayProfile implements BuiltInQualityProfilesDefinition {
         context.createBuiltInQualityProfile("Sonar way", Groovy.KEY);
 
     addRulesFromText(CodeNarcRulesDefinition.REPOSITORY_KEY, sonarWay);
+    IflowScriptRules.defaultProfileKeys()
+        .forEach(key -> sonarWay.activateRule(CodeNarcRulesDefinition.REPOSITORY_KEY, key));
     sonarWay.done();
   }
 

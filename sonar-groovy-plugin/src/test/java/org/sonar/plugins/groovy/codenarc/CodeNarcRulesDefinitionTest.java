@@ -28,6 +28,9 @@ import org.sonar.api.rules.RuleType;
 import org.sonar.api.server.rule.RulesDefinition;
 import org.sonar.api.server.rule.RulesDefinition.Rule;
 import org.sonar.plugins.groovy.foundation.Groovy;
+import org.sonar.plugins.groovy.iflow.script.HardCodedAddressRule;
+import org.sonar.plugins.groovy.iflow.script.IflowScriptRules;
+import org.sonar.plugins.groovy.iflow.script.MagicNumberRule;
 
 public class CodeNarcRulesDefinitionTest {
 
@@ -43,7 +46,7 @@ public class CodeNarcRulesDefinitionTest {
     assertThat(repository.language()).isEqualTo(Groovy.KEY);
 
     List<Rule> rules = repository.rules();
-    assertThat(rules).hasSize(397);
+    assertThat(rules).hasSize(402);
 
     List<String> missingDebt = new LinkedList<>();
     for (Rule rule : rules) {
@@ -86,5 +89,39 @@ public class CodeNarcRulesDefinitionTest {
     assertThat(repository.rule("org.codenarc.rule.basic.BrokenNullCheckRule").severity())
         .isEqualTo(Severity.MAJOR);
     assertThat(unusedImport.severity()).isEqualTo(Severity.MINOR);
+  }
+
+  /**
+   * CodeNarc gets the class of a rule from its key and reports the violations with its name, so the
+   * rules that are not in the catalog need both.
+   */
+  @Test
+  public void theRulesForTheScriptsOfAnIntegrationFlowAreInTheRepository() {
+    RulesDefinition.Context context = new RulesDefinition.Context();
+    new CodeNarcRulesDefinition().define(context);
+    RulesDefinition.Repository repository =
+        context.repository(CodeNarcRulesDefinition.REPOSITORY_KEY);
+
+    List<Rule> rules =
+        repository.rules().stream().filter(rule -> rule.tags().contains("iflow")).toList();
+    assertThat(rules).hasSize(5);
+    assertThat(rules).extracting(Rule::key).containsAll(IflowScriptRules.defaultProfileKeys());
+    for (Rule rule : rules) {
+      assertThat(rule.key()).as(rule.key()).endsWith("." + rule.internalKey() + "Rule");
+      assertThat(rule.htmlDescription())
+          .as(rule.key())
+          .contains("<h2>Por qu\u00e9 es un problema</h2>", "<h2>C\u00f3mo corregirlo</h2>");
+      assertThat(rule.ruleDescriptionSections())
+          .as(rule.key())
+          .extracting(section -> section.getKey())
+          .containsExactly("root_cause", "how_to_fix");
+    }
+    Rule address = repository.rule(HardCodedAddressRule.class.getName());
+    assertThat(address.internalKey()).isEqualTo("HardCodedAddress");
+    assertThat(address.params())
+        .extracting(RulesDefinition.Param::key)
+        .containsOnly("ignoredHosts");
+    assertThat(IflowScriptRules.defaultProfileKeys())
+        .doesNotContain(MagicNumberRule.class.getName());
   }
 }
