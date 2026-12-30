@@ -46,8 +46,11 @@ SonarQube.
 by setting the `sonar.groovy.codenarc.reportPaths` property.
 
 *Groovy File Suffixes*: It is possible to define multiple groovy file suffixes
-to be recognized by setting the `sonar.groovy.file.suffixes` property. Note
+to be recognized by setting the `sonar.grvy.file.suffixes` property. Note
 that by default, only files having `.groovy` as extension will be analyzed.
+The scanner looks for this property under the key of the language (`grvy`);
+its former name, `sonar.groovy.file.suffixes`, is declared as its deprecated
+key.
 
 *Unit Tests Execution Reports*: Import unit tests execution reports (JUnit XML
 format) by setting the `sonar.junit.reportPaths` property. Default location is

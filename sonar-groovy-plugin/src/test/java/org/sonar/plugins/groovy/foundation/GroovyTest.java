@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -20,8 +20,12 @@ package org.sonar.plugins.groovy.foundation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Collections;
 import org.junit.Test;
+import org.sonar.api.config.PropertyDefinition;
+import org.sonar.api.config.PropertyDefinitions;
 import org.sonar.api.config.internal.MapSettings;
+import org.sonar.api.utils.System2;
 
 public class GroovyTest {
 
@@ -38,5 +42,41 @@ public class GroovyTest {
 
     settings.setProperty(Groovy.FILE_SUFFIXES_KEY, ".groovy, .grvy");
     assertThat(language.getFileSuffixes()).containsOnly(".groovy", ".grvy");
+  }
+
+  /**
+   * The scanner reads the property "sonar.[language key].file.suffixes" to know which files belong
+   * to a language. Declared under another name, no file is detected as Groovy and no sensor of the
+   * plugin runs.
+   */
+  @Test
+  public void fileSuffixesPropertyIsNamedAfterTheLanguageKey() {
+    assertThat(Groovy.FILE_SUFFIXES_KEY).isEqualTo("sonar.grvy.file.suffixes");
+
+    PropertyDefinition definition = fileSuffixesDefinition();
+    assertThat(definition.key()).isEqualTo("sonar." + Groovy.KEY + ".file.suffixes");
+    assertThat(definition.defaultValue()).isEqualTo(".groovy");
+    assertThat(definition.deprecatedKey()).isEqualTo("sonar.groovy.file.suffixes");
+  }
+
+  @Test
+  public void formerNameOfTheFileSuffixesPropertyIsStillRead() {
+    MapSettings settings =
+        new MapSettings(
+            new PropertyDefinitions(
+                System2.INSTANCE, Collections.singletonList(fileSuffixesDefinition())));
+    Groovy language = new Groovy(settings.asConfig());
+    assertThat(language.getFileSuffixes()).containsOnly(".groovy");
+
+    settings.setProperty("sonar.groovy.file.suffixes", ".groovy,.gvy");
+    assertThat(language.getFileSuffixes()).containsOnly(".groovy", ".gvy");
+  }
+
+  private static PropertyDefinition fileSuffixesDefinition() {
+    return Groovy.getExtensions().stream()
+        .filter(PropertyDefinition.class::isInstance)
+        .map(PropertyDefinition.class::cast)
+        .findFirst()
+        .orElseThrow(IllegalStateException::new);
   }
 }

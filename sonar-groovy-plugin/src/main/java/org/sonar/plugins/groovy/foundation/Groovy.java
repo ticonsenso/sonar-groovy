@@ -30,7 +30,17 @@ public class Groovy extends AbstractLanguage {
 
   public static final String KEY = "grvy";
   public static final String NAME = "Groovy";
-  public static final String FILE_SUFFIXES_KEY = "sonar.groovy.file.suffixes";
+
+  /**
+   * The scanner looks for the file suffixes of a language in the property {@code sonar.[language
+   * key].file.suffixes}, so this name has to follow {@link #KEY}. With any other name no file is
+   * recognized as Groovy and the sensors of the plugin do not run.
+   */
+  public static final String FILE_SUFFIXES_KEY = "sonar." + KEY + ".file.suffixes";
+
+  /** Former name of the property, declared as its deprecated key. */
+  static final String DEPRECATED_FILE_SUFFIXES_KEY = "sonar.groovy.file.suffixes";
+
   static final String DEFAULT_FILE_SUFFIXES = ".groovy";
 
   /** Settings of the plugin. */
@@ -76,6 +86,7 @@ public class Groovy extends AbstractLanguage {
         Groovy.class,
         GroovyFileSystem.class,
         PropertyDefinition.builder(FILE_SUFFIXES_KEY)
+            .deprecatedKey(DEPRECATED_FILE_SUFFIXES_KEY)
             .name("File suffixes")
             .description(
                 "Comma-separated list of suffixes for files to analyze. With an empty list, the default"
