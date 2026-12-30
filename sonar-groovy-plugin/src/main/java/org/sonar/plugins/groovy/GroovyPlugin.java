@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -22,6 +22,7 @@ import org.sonar.api.Plugin;
 import org.sonar.plugins.groovy.cobertura.CoberturaSensor;
 import org.sonar.plugins.groovy.codenarc.CodeNarcSensor;
 import org.sonar.plugins.groovy.foundation.Groovy;
+import org.sonar.plugins.groovy.iflow.Iflow;
 import org.sonar.plugins.groovy.jacoco.JaCoCoExtensions;
 import org.sonar.plugins.groovy.surefire.GroovySurefireSensor;
 
@@ -35,6 +36,7 @@ public class GroovyPlugin implements Plugin {
         .addExtensions(CodeNarcSensor.getExtensions())
         .addExtensions(GroovySurefireSensor.getExtensions())
         .addExtensions(CoberturaSensor.getExtensions())
-        .addExtensions(JaCoCoExtensions.getExtensions());
+        .addExtensions(JaCoCoExtensions.getExtensions())
+        .addExtensions(Iflow.getExtensions());
   }
 }

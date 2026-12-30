@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Made up for the tests: the systems it names do not exist. -->
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://empresa.test/esquemas/pedido" targetNamespace="http://empresa.test/esquemas/pedido">
+    <wsdl:service name="Pedidos">
+        <wsdl:port name="PedidosQas" binding="tns:PedidosBinding">
+            <soap:address location="http://erp-qas.empresa.test:8000/sap/bc/srt/pedidos"/>
+        </wsdl:port>
+        <wsdl:port name="PedidosNeutro" binding="tns:PedidosBinding">
+            <soap:address location="http://localhost/pedidos"/>
+        </wsdl:port>
+        <wsdl:port name="PedidosRelativo" binding="tns:PedidosBinding">
+            <soap:address location="/sap/bc/srt/pedidos"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>

@@ -164,7 +164,7 @@
                     <pluginName>${sonar.pluginName}</pluginName>
                     <skipDependenciesPackaging>false</skipDependenciesPackaging>
                     <pluginClass>${sonar.pluginClass}</pluginClass>
-                    <requiredForLanguages>grvy</requiredForLanguages>
+                    <requiredForLanguages>grvy,iflow</requiredForLanguages>
                     <sonarLintSupported>false</sonarLintSupported>
                     <pluginApiMinVersion>9.14.0.375</pluginApiMinVersion>
                     <jreMinVersion>17</jreMinVersion>
