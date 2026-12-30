@@ -33,6 +33,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -60,6 +61,8 @@ public class RuleConverterTest {
 
   private static final String PLUGIN_RULES_FILE_LOCATION =
       "../sonar-groovy-plugin/src/main/resources/org/sonar/plugins/groovy/rules.xml";
+
+  private static final Pattern LINE_BREAK = Pattern.compile("\\r?\\n");
 
   @TempDir Path tmpDir;
 
@@ -134,8 +137,8 @@ public class RuleConverterTest {
           String pluginRuleString = nodeToString(pluginRule);
           showDelta(
               getRuleKey(generatedRule),
-              Lists.newArrayList(generatedRuleString.split("\\r?\\n")),
-              Lists.newArrayList(pluginRuleString.split("\\r?\\n")));
+              Lists.newArrayList(LINE_BREAK.split(generatedRuleString)),
+              Lists.newArrayList(LINE_BREAK.split(pluginRuleString)));
         } else if (!found) {
           nbrMissing++;
           log.info(

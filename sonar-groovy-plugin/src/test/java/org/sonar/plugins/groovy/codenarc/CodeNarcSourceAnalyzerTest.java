@@ -72,22 +72,33 @@ public class CodeNarcSourceAnalyzerTest {
    * analysis. It is the case of a script that uses classes of the platform where it runs.
    */
   private static final String UNRESOLVED_IMPORT =
-      "import org.sample.missing.Message\n\n"
-          + "class Unresolved {\n"
-          + "  Message message\n"
-          + "  String key = 'text-of-the-file'\n\n"
-          + "  Object clone() {\n    null\n  }\n}\n";
+      """
+      import org.sample.missing.Message
+
+      class Unresolved {
+        Message message
+        String key = 'text-of-the-file'
+
+        Object clone() {
+          null
+        }
+      }
+      """;
 
   private static final String SYNTAX_ERROR =
       "class Broken {\n  String key = 'text-of-the-file'\n\n  def method( {\n}\n";
 
   private static final String ASSERT_EQUALS_WITH_CONSTANT =
-      "import org.junit.Assert\n\n"
-          + "class Sums {\n"
-          + "  void testSum() {\n"
-          + "    int result = 1 + 1\n"
-          + "    Assert.assertEquals(result, 2)\n"
-          + "  }\n}\n";
+      """
+      import org.junit.Assert
+
+      class Sums {
+        void testSum() {
+          int result = 1 + 1
+          Assert.assertEquals(result, 2)
+        }
+      }
+      """;
 
   @Rule public TemporaryFolder temp = new TemporaryFolder();
 

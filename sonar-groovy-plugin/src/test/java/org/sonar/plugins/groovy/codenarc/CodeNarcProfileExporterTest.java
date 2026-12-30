@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2025 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -66,9 +66,9 @@ public class CodeNarcProfileExporterTest {
 
   @Test
   public void shouldFailToExport() throws IOException {
-    Writer writer = Mockito.mock(Writer.class);
-    Mockito.when(writer.append(any(CharSequence.class))).thenThrow(new IOException());
-    exporter = new CodeNarcProfileExporter(writer);
+    Writer failingWriter = Mockito.mock(Writer.class);
+    Mockito.when(failingWriter.append(any(CharSequence.class))).thenThrow(new IOException());
+    exporter = new CodeNarcProfileExporter(failingWriter);
 
     try {
       exporter.exportProfile(new ActiveRulesBuilderWrapper().build());

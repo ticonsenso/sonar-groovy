@@ -1,6 +1,6 @@
 /*
  * Sonar Groovy Plugin
- * Copyright (C) 2010-2021 SonarQube Community
+ * Copyright (C) 2010-2026 SonarQube Community
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -111,7 +111,6 @@ public class CoberturaSensorTest {
 
   @Test
   public void should_not_parse_report_if_settings_does_not_contain_report_path() {
-    DefaultFileSystem fileSystem = new DefaultFileSystem(Paths.get("."));
     fileSystem.add(TestInputFileBuilder.create("", "fake.groovy").setLanguage(Groovy.KEY).build());
     sensor = new CoberturaSensor(new MapSettings().asConfig(), fileSystem);
 
@@ -123,12 +122,10 @@ public class CoberturaSensorTest {
 
   @Test
   public void should_not_parse_report_if_report_does_not_exist() {
-    MapSettings settings = new MapSettings();
     settings.setProperty(
         CoberturaSensor.COBERTURA_REPORT_PATH,
         "org/sonar/plugins/groovy/cobertura/fake-coverage.xml");
 
-    DefaultFileSystem fileSystem = new DefaultFileSystem(Paths.get("."));
     fileSystem.add(TestInputFileBuilder.create("", "fake.groovy").setLanguage(Groovy.KEY).build());
 
     sensor = new CoberturaSensor(settings.asConfig(), fileSystem);
@@ -141,12 +138,10 @@ public class CoberturaSensorTest {
 
   @Test
   public void should_use_relative_path_to_get_report() {
-    MapSettings settings = new MapSettings();
     settings.setProperty(
         CoberturaSensor.COBERTURA_REPORT_PATH,
         "//org/sonar/plugins/groovy/cobertura/fake-coverage.xml");
 
-    DefaultFileSystem fileSystem = new DefaultFileSystem(Paths.get("."));
     fileSystem.add(TestInputFileBuilder.create("", "fake.groovy").setLanguage(Groovy.KEY).build());
 
     sensor = new CoberturaSensor(settings.asConfig(), fileSystem);

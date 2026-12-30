@@ -23,7 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -282,8 +281,7 @@ public class CodeNarcSensorTest {
     return reportUpdated;
   }
 
-  private void addFileWithFakeContent(String path)
-      throws UnsupportedEncodingException, IOException {
+  private void addFileWithFakeContent(String path) throws IOException {
     File sampleFile = FileUtils.toFile(getClass().getResource("parsing/Sample.groovy"));
     sensorContextTester
         .fileSystem()
