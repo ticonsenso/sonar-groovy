@@ -21,11 +21,16 @@ plugin should be used. Additionally, this plugin still supports importing
 binary JaCoCo reports (deprecated, will be removed in the future) and
 [Cobertura](http://cobertura.sourceforge.net/).
 
-Plugin    | 1.4/1.5 | 1.6     | 1.7     | 1.8
-----------|---------|---------|---------|---------
-CodeNarc  | 0.25.2  | 1.4     | 1.4     | 1.6.1
-GMetrics  | 0.7     | 1.0     | 1.0     | 1.1
-SonarQube | 5.6-6.7 | 6.7-7.9 | 7.8-8.9 | 8.0-9.0
+Plugin    | 1.4/1.5 | 1.6     | 1.7     | 1.8     | 2026.1.0
+----------|---------|---------|---------|---------|---------
+CodeNarc  | 0.25.2  | 1.4     | 1.4     | 1.6.1   | 3.3.0
+GMetrics  | 0.7     | 1.0     | 1.0     | 1.1     | 2.1.0
+SonarQube | 5.6-6.7 | 6.7-7.9 | 7.8-8.9 | 8.0-9.0 | 26.1
+
+Version 2026.1.0 is compiled against version 13.4.2 of the SonarQube plugin
+API, and its unit tests run with the implementation of that API that SonarQube
+Community Build 26.1 ships. It has not been tested with other versions of
+SonarQube.
 
 ## Steps to Analyze a Groovy Project
 1. Install SonarQube Server
