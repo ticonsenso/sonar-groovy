@@ -65,37 +65,98 @@ folders). For Maven and gradle projects, the property is automatically set.
 
 This plugin has rules for the files of an integration flow (iFlow) exported
 from SAP Cloud Integration: its Groovy scripts, its design (the `.iflw` file)
-and its WSDL files. They report what an iFlow carries written from one
-environment, such as an address or the name of a credential, and so takes
-unchanged to the next one when it is transported. The names and descriptions
-of these rules are written in Spanish, and each description has the sections
-"Por qué es un problema" and "Cómo corregirlo".
+and its WSDL files. They report three kinds of things:
+
+- what an iFlow carries written from one environment, such as an address or
+  the name of a credential, and so takes unchanged to the next one when it is
+  transported;
+- what makes it hide a failure or expose a secret, such as an exception
+  subprocess that leaves the failed message as completed, or a SQL statement
+  built with data of the message;
+- what departs from a convention of names or of documentation.
+
+The names and descriptions of these rules are written in Spanish, and each
+description has the sections "Por qué es un problema" and "Cómo corregirlo".
+The formats, the words that name a secret and the limits are parameters of
+the rules, so a quality profile can adapt them.
 
 *Scripts*: The rules are in the CodeNarc repository (`grvy`) with the tag
 `iflow`.
 
-Rule                        | Reports                                                              | In "Sonar way"
-----------------------------|----------------------------------------------------------------------|---------------
-HardCodedAddress            | A URL with its host, or an IP address, written in the script         | yes
-HardCodedCatalog            | A map, a list or a `switch` of fixed values                          | yes
-HardCodedCredential         | A text assigned to a variable, field or key named as a secret        | yes
-AuthorizationHeaderInScript | A script that writes the `Authorization` header                      | yes
-ScriptBindingVariable       | A variable assigned without being declared, which goes to the binding | yes
-MagicNumber                 | A number written without a name                                      | no
+Rule                        | Reports                                                                   | In "Sonar way"
+----------------------------|---------------------------------------------------------------------------|---------------
+HardCodedAddress            | A URL with its host, or an IP address, written in the script              | yes
+HardCodedCatalog            | A map, a list or a `switch` of fixed values                               | yes
+HardCodedCredential         | A text assigned to a variable, field or key named as a secret             | yes
+AuthorizationHeaderInScript | A script that writes the `Authorization` header                           | yes
+ScriptBindingVariable       | A variable assigned without being declared, which goes to the binding     | yes
+DynamicSql                  | A SQL statement built with data put into its text (a security hotspot)    | yes
+SecretInLog                 | A secret, the `Authorization` header or all the headers written to a log  | yes
+SecretInUrl                 | A secret as a parameter of an address, or a user and a password in it     | yes
+HardCodedEmailAddress       | An e-mail address written in the script                                   | yes
+UnconditionalLogAttachment  | An attachment added to the log of every message, with no condition        | yes
+UnapprovedImport            | An import from a package that is not in `allowedPackages`                 | yes
+ScriptWithoutComments       | A script with no comment of its own                                       | yes
+DocumentationTooLong        | A documentation block with more words than `maximumWords`                 | yes
+UndocumentedMethod          | A method with more lines than `maximumLines` and no comment before it     | no
+ScriptDocumentationTags     | A script whose documentation has no `@author` or no `@since`              | no
+MagicNumber                 | A number written without a name                                           | no
 
 *Design and WSDL*: The `.iflw` file has its own language (`iflow`), repository
-of rules and "Sonar way" profile, which activates the six rules below. Its
-suffixes are set with the `sonar.iflow.file.suffixes` property. The WSDL files
-are read only in a project that has an `.iflw` file.
+of rules and "Sonar way" profile. Its suffixes are set with the
+`sonar.iflow.file.suffixes` property. The WSDL files are read only in a
+project that has an `.iflw` file. Some rules read the files that an export
+keeps around the design: the name of the iFlow in `META-INF/MANIFEST.MF`, its
+description in `metainfo.prop` and its scripts in `src/main/resources/script`.
 
-Rule                | Reports
---------------------|--------------------------------------------------------------------
-WsdlFixedAddress    | The address of a system in the `location` of a WSDL
-FixedAddress        | An address written in an adapter or a step, not in a parameter
-FixedCredentialName | The name of a credential or of a data source written in an adapter
-FixedLocationId     | A Location ID written in an adapter
-DefaultSenderRole   | A sender channel authorized with the role `ESBMessaging.send`
-FixedSecret         | A Content Modifier that gives a constant value to a secret
+What belongs to one environment:
+
+Rule                | Reports                                                              | In "Sonar way"
+--------------------|----------------------------------------------------------------------|---------------
+WsdlFixedAddress    | The address of a system in the `location` of a WSDL                  | yes
+FixedAddress        | An address written in an adapter or a step, not in a parameter       | yes
+FixedCredentialName | The name of a credential or of a data source written in an adapter   | yes
+FixedLocationId     | A Location ID written in an adapter                                  | yes
+DefaultSenderRole   | A sender channel authorized with the role `ESBMessaging.send`        | yes
+FixedSecret         | A Content Modifier that gives a constant value to a secret           | yes
+FixedEmailAddress   | An e-mail address written in the design                              | yes
+FixedTimerSchedule  | The schedule of a timer written in the design, not in a parameter    | yes
+
+Behaviour and security:
+
+Rule                              | Reports                                                                        | In "Sonar way"
+----------------------------------|--------------------------------------------------------------------------------|---------------
+ExceptionSubprocessWithoutStatus  | An exception subprocess that ends the failed message as completed              | yes
+MissingExceptionSubprocess        | A main process without an exception subprocess                                 | yes
+JmsRetryWithoutLimit              | An iFlow that reads from a JMS queue and puts no limit to the retries          | yes
+SuccessFactorsBasicAuthentication | A channel to SuccessFactors with Basic authentication                          | yes
+SqlBuiltWithData                  | A SQL statement that receives an expression `${...}` (a security hotspot)      | yes
+SecretInAddress                   | A secret as a parameter of an address, or a user and a password in it          | yes
+SecretInParameter                 | A secret kept in an externalized parameter, which stores it in clear text      | yes
+ScriptLanguage                    | A script step whose file has an extension that is not in `allowedExtensions`   | yes
+SplitterOneByOne                  | A Splitter that divides the message record by record                           | yes
+MissingDescription                | An iFlow without a description                                                 | yes
+BasicAuthentication               | A receiver channel that authenticates with a user and a password               | no
+
+Names. These rules have the tag `convention`, and each one has the `format`
+parameter with the regular expression that the name must match:
+
+Rule                    | Reports a name that does not match                              | In "Sonar way"
+------------------------|-----------------------------------------------------------------|---------------
+IflowName               | The name of the iFlow: `IF_SYNC_…` or `IF_ASYNC_…`, upper case  | yes
+EnvironmentInIflowName  | The name of the iFlow when it ends with an environment          | yes
+EndpointPath            | The path of an HTTPS sender: lower case, hyphens, no environment | yes
+CredentialParameterName | The parameter of an alias: `cred…` or `jdbc…`                   | yes
+ParameterName           | An externalized parameter: camelCase                            | yes
+SenderRoleName          | The role of a sender channel: `<SYSTEM>.send`                   | yes
+JmsQueueName            | A JMS queue: `JMS_…`                                            | yes
+ChannelName             | A channel: `<Protocol>_SND_…` or `<Protocol>_RCV_…`             | no
+ParticipantName         | A participant: `OP_…`, `B2B_…` or `CP_…`                        | no
+MappingName             | A mapping: `MM_…_to_…` or `XSL_…_to_…`                          | no
+HeaderOrPropertyName    | A header or a property of the iFlow: camelCase                  | no
+
+The rules that are not in "Sonar way" report most of what an iFlow written
+before the convention has; activate them in a quality profile for new iFlows.
 
 To analyze an exported iFlow, set `sonar.sources` to a folder that holds its
 scripts (`src/main/resources/script`), its design
