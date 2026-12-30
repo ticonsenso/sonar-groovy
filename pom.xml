@@ -115,15 +115,12 @@
                 </exclusions>
             </dependency>
             <dependency>
+                <!-- One version for every Groovy module, also for those that CodeNarc and GMetrics bring -->
                 <groupId>org.codehaus.groovy</groupId>
-                <artifactId>groovy-all</artifactId>
+                <artifactId>groovy-bom</artifactId>
                 <version>${groovy.version}</version>
                 <type>pom</type>
-            </dependency>
-            <dependency>
-                <groupId>org.codehaus.groovy</groupId>
-                <artifactId>groovy</artifactId>
-                <version>${groovy.version}</version>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.gmetrics</groupId>
