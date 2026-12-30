@@ -67,9 +67,10 @@ public class CodeNarcSensor implements Sensor {
 
   /**
    * For every file it fails to compile, CodeNarc logs a warning with the message of the compiler,
-   * which quotes lines of the file, so its logger is limited to errors. SLF4J has no API to set a
-   * level: it is done through Logback, which is the logging backend of SonarQube. With any other
-   * backend the level is left as it is, instead of failing to initialize this class.
+   * which quotes lines of the file, so its logger is limited to errors. What the analysis misses
+   * for those files is told by {@link CodeNarcSourceAnalyzer#compilationWarnings()}. SLF4J has no
+   * API to set a level: it is done through Logback, which is the logging backend of SonarQube. With
+   * any other backend the level is left as it is, instead of failing to initialize this class.
    */
   private static void hideCodeNarcLogs() {
     try {
@@ -186,6 +187,7 @@ public class CodeNarcSensor implements Sensor {
         new CodeNarcSourceAnalyzer(groovyFileSystem.sourceInputFiles(), groovyFileSystem.baseDir());
     runner.setSourceAnalyzer(analyzer);
     runner.execute();
+    analyzer.compilationWarnings().forEach(LOG::warn);
     reportViolations(context, analyzer.getViolationsByFile());
   }
 
